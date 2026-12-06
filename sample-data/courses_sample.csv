@@ -1,0 +1,17 @@
+﻿MaKhoa,TenKhoa,NgonNgu,TrinhDo,SoBuoi,SoPhutMoiBuoi,HocPhi,SiSoToiDa,ThuHoc,NgayKhaiGiang,GioHoc
+EN101,Giao tiep co ban,Tieng Anh,1,24,90,3500000,20,"T2, T4, T6",15/05/2026,18:30
+EN102,Giao tiep co ban,Tieng Anh,1,30,120,6500000,25,"T3, T5, T7",20/05/2026,19:00
+JP201,Tieng Nhat N4 cap toc,Tieng Nhat,2,40,180,30000000,30,"T2, T4, T6",01/06/2026,08:00
+KR000,Hoi thao Tieng Han mien phi,Tieng Han,1,1,45,0,1,CN,29/02/2024,09:00
+EN901,Khoa hoc phi am,Tieng Anh,1,10,90,-1500000,20,"T2, T4",15/05/2026,18:00
+EN902,Khoa hoc phi vuot 30tr,Tieng Anh,2,20,90,35000000,20,"T2, T4",15/05/2026,18:00
+EN903,Khoa sai ngay 31 thang 4,Tieng Anh,1,12,90,2500000,15,"T3, T5",31/04/2026,18:00
+EN904,Khoa sai ngay 29/02 khong nhuan,Tieng Nhat,1,12,90,2500000,15,"T3, T5",29/02/2025,18:00
+EN905,Khoa sai gio hoc 25:30,Tieng Han,1,12,90,2500000,15,"T2, T6",10/06/2026,25:30
+EN906,Khoa sai thu T9,Tieng Anh,1,12,90,2500000,15,T9,10/06/2026,18:00
+EN907,Khoa thoi luong 30 phut,Tieng Anh,1,12,30,2500000,15,"T2, T4",10/06/2026,18:00
+EN908,Khoa thoi luong 200 phut,Tieng Anh,1,12,200,2500000,15,"T2, T4",10/06/2026,18:00
+EN909,Khoa si so 0,Tieng Anh,1,12,90,2500000,0,"T2, T4",10/06/2026,18:00
+EN910,Khoa si so 35,Tieng Anh,1,12,90,2500000,35,"T2, T4",10/06/2026,18:00
+EN101,Khoa trung ma EN101,Tieng Anh,1,12,90,2500000,15,"T2, T4",10/06/2026,18:00
+ENGLISH1,Khoa ma dai hon 6 ky tu,Tieng Anh,1,12,90,2500000,15,"T2, T4",10/06/2026,18:00

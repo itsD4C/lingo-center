@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lingo Admin — Quản lý Trung tâm Ngoại ngữ</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">L</div>
+        <div>
+          <div class="brand-name">Lingo Center</div>
+          <div class="brand-sub">Quản lý Đào tạo • GĐ 1</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Menu chính">
+        <button class="nav-item active" data-tab="dashboard">
+          <span class="nav-icon">📊</span><span>Tổng quan</span>
+        </button>
+        <button class="nav-item" data-tab="courses">
+          <span class="nav-icon">📚</span><span>Khóa học</span>
+        </button>
+        <button class="nav-item" data-tab="students">
+          <span class="nav-icon">🎓</span><span>Học viên</span>
+        </button>
+        <button class="nav-item" data-tab="import">
+          <span class="nav-icon">📥</span><span>Import Excel / CSV</span>
+        </button>
+        <button class="nav-item" data-tab="logs">
+          <span class="nav-icon">📜</span><span>Nhật ký thay đổi</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="mini-stat">
+          <span>Khóa học</span>
+          <strong id="side-courses-count">0 / 200</strong>
+        </div>
+        <div class="mini-stat">
+          <span>Học viên đang có</span>
+          <strong id="side-students-active">0</strong>
+        </div>
+        <div class="mini-stat">
+          <span>Tổng hồ sơ đã tạo</span>
+          <strong id="side-students-created">0</strong>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Tổng quan Trung tâm</h1>
+          <p id="page-subtitle" class="subtitle">Theo dõi số lượng khóa học, học viên và dữ liệu lưu trữ an toàn</p>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-refresh" class="btn btn-secondary" type="button">↻ Làm mới</button>
+          <button id="btn-quick-add-course" class="btn btn-primary" type="button">+ Thêm khóa học</button>
+          <button id="btn-quick-add-student" class="btn btn-primary" type="button">+ Thêm học viên</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- TAB 1: DASHBOARD -->
+        <section id="tab-dashboard" class="tab-panel active">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Khóa học đang mở</div>
+              <div class="kpi-value" id="kpi-courses">0 / 200</div>
+              <div class="kpi-hint">Giới hạn tối đa 200 khóa</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Học viên đang có</div>
+              <div class="kpi-value" id="kpi-students-active">0</div>
+              <div class="kpi-hint">Trong danh sách hiện hành</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Tổng hồ sơ HV đã tạo</div>
+              <div class="kpi-value" id="kpi-students-created">0</div>
+              <div class="kpi-hint">Không giảm khi xóa học viên</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Tổng giờ đào tạo</div>
+              <div class="kpi-value" id="kpi-total-hours">0 giờ</div>
+              <div class="kpi-hint">Tổng (Số buổi × Phút) / 60</div>
+            </div>
+          </div>
+
+          <div class="two-col-grid">
+            <div class="card">
+              <div class="card-header">
+                <h2>Phân bố khóa học theo Ngôn ngữ</h2>
+              </div>
+              <div id="chart-languages" class="bar-chart"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h2>Phân bố học viên theo Đối tượng</h2>
+              </div>
+              <div id="chart-audiences" class="bar-chart"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Quy định kiểm soát dữ liệu đang áp dụng</h2>
+            </div>
+            <div class="policy-grid" id="policy-summary"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: COURSES -->
+        <section id="tab-courses" class="tab-panel">
+          <div class="card toolbar-card">
+            <div class="toolbar">
+              <input id="course-search" type="search" class="input grow" placeholder="Tìm theo mã khóa hoặc tên khóa (không phân biệt dấu)...">
+              <select id="course-filter-lang" class="input">
+                <option value="">Tất cả ngôn ngữ</option>
+                <option value="ENGLISH">Tiếng Anh</option>
+                <option value="JAPANESE">Tiếng Nhật</option>
+                <option value="KOREAN">Tiếng Hàn</option>
+              </select>
+              <select id="course-filter-level" class="input">
+                <option value="">Tất cả trình độ</option>
+              </select>
+              <select id="course-sort" class="input">
+                <option value="code">Sắp xếp: Mã khóa (A-Z)</option>
+                <option value="fee_asc">Học phí tăng dần</option>
+                <option value="fee_desc">Học phí giảm dần</option>
+                <option value="hours_desc">Tổng giờ giảm dần</option>
+                <option value="level_asc">Trình độ tăng dần</option>
+                <option value="date_asc">Khai giảng sớm nhất</option>
+              </select>
+              <button id="btn-add-course" class="btn btn-primary" type="button">+ Thêm khóa học</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-meta">
+              <span id="course-count-label">0 khóa học</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Mã khóa</th>
+                    <th>Tên khóa học</th>
+                    <th>Ngôn ngữ</th>
+                    <th>Lv</th>
+                    <th>Thời lượng</th>
+                    <th>Tổng giờ</th>
+                    <th>Học phí (VNĐ)</th>
+                    <th>Sĩ số max</th>
+                    <th>Lịch học (Thứ | Ngày KG | Giờ)</th>
+                    <th class="col-actions">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="courses-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: STUDENTS -->
+        <section id="tab-students" class="tab-panel">
+          <div class="card toolbar-card">
+            <div class="toolbar">
+              <input id="student-search" type="search" class="input grow" placeholder="Tìm theo Mã HV, Họ tên hoặc SĐT...">
+              <select id="student-filter-audience" class="input">
+                <option value="">Tất cả đối tượng</option>
+                <option value="WORKING_ADULT">Người đi làm</option>
+                <option value="UNIVERSITY_STUDENT">Sinh viên</option>
+                <option value="KIDS">Thiếu nhi</option>
+              </select>
+              <select id="student-sort" class="input">
+                <option value="id_asc">Sắp xếp: Mã HV (A-Z)</option>
+                <option value="id_desc">Mã HV (Z-A)</option>
+                <option value="name_asc">Họ tên (A-Z)</option>
+                <option value="birthYear_asc">Năm sinh tăng dần</option>
+                <option value="birthYear_desc">Năm sinh giảm dần</option>
+              </select>
+              <select id="student-page-size" class="input short-input">
+                <option value="20" selected>20 / trang</option>
+                <option value="50">50 / trang</option>
+                <option value="100">100 / trang</option>
+              </select>
+              <button id="btn-add-student" class="btn btn-primary" type="button">+ Thêm học viên</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-meta">
+              <div class="badges-row">
+                <span class="pill pill-info">Đang hiển thị: <strong id="student-filtered-count">0</strong></span>
+                <span class="pill pill-success">Đang có: <strong id="student-active-count">0</strong></span>
+                <span class="pill pill-neutral">Tổng hồ sơ đã tạo: <strong id="student-created-count">0</strong></span>
+              </div>
+              <div class="pagination">
+                <button id="btn-student-prev" class="btn btn-sm btn-secondary" type="button">‹ Trước</button>
+                <span id="student-page-info">Trang 1 / 1</span>
+                <button id="btn-student-next" class="btn btn-sm btn-secondary" type="button">Sau ›</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Mã HV</th>
+                    <th>Họ và tên</th>
+                    <th>Năm sinh</th>
+                    <th>Số điện thoại</th>
+                    <th>Đối tượng</th>
+                    <th>Ghi chú riêng</th>
+                    <th class="col-actions">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="students-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: IMPORT -->
+        <section id="tab-import" class="tab-panel">
+          <div class="two-col-grid">
+            <div class="card">
+              <div class="card-header">
+                <h2>Import Khóa học (.xlsx / .csv)</h2>
+              </div>
+              <p class="muted">11 cột: <code>MaKhoa, TenKhoa, NgonNgu, TrinhDo, SoBuoi, SoPhutMoiBuoi, HocPhi, SiSoToiDa, ThuHoc, NgayKhaiGiang, GioHoc</code></p>
+              <div class="dropzone" data-import-type="courses">
+                <input type="file" id="file-import-courses" accept=".xlsx,.csv" hidden>
+                <div class="dropzone-icon">📄</div>
+                <div class="dropzone-text">Kéo & thả file Khóa học vào đây hoặc <button type="button" class="link-btn" data-pick="file-import-courses">chọn file từ máy</button></div>
+                <div class="dropzone-sub">Hỗ trợ định dạng .xlsx và .csv (UTF-8)</div>
+              </div>
+              <div class="sample-links">
+                <span>Tải file mẫu:</span>
+                <a href="/api/samples/courses_sample.xlsx" class="link-btn">courses_sample.xlsx</a>
+                <a href="/api/samples/courses_sample.csv" class="link-btn">courses_sample.csv</a>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>Import Học viên (.xlsx / .csv)</h2>
+              </div>
+              <p class="muted">5–6 cột: <code>MaHocVien, HoTen, NamSinh, SoDienThoai, DoiTuong, GhiChu</code></p>
+              <div class="dropzone" data-import-type="students">
+                <input type="file" id="file-import-students" accept=".xlsx,.csv" hidden>
+                <div class="dropzone-icon">👥</div>
+                <div class="dropzone-text">Kéo & thả file Học viên vào đây hoặc <button type="button" class="link-btn" data-pick="file-import-students">chọn file từ máy</button></div>
+                <div class="dropzone-sub">Giữ nguyên mã hợp lệ, bỏ qua dòng lỗi & báo cáo chi tiết</div>
+              </div>
+              <div class="sample-links">
+                <span>Tải file mẫu:</span>
+                <a href="/api/samples/students_sample.xlsx" class="link-btn">students_sample.xlsx</a>
+                <a href="/api/samples/students_sample.csv" class="link-btn">students_sample.csv</a>
+              </div>
+            </div>
+          </div>
+
+          <div id="import-report-card" class="card hidden">
+            <div class="card-header">
+              <h2>Báo cáo kết quả Import: <span id="report-filename"></span></h2>
+            </div>
+            <div class="badges-row report-summary">
+              <span class="pill pill-info">Tổng dòng dữ liệu: <strong id="report-total">0</strong></span>
+              <span class="pill pill-success">Import thành công: <strong id="report-success">0</strong></span>
+              <span class="pill pill-danger">Số dòng lỗi (bỏ qua): <strong id="report-errors">0</strong></span>
+            </div>
+            <div id="report-errors-wrap" class="table-wrap hidden">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width: 90px;">Dòng</th>
+                    <th style="width: 42%;">Lý do từ chối</th>
+                    <th>Dữ liệu gốc</th>
+                  </tr>
+                </thead>
+                <tbody id="report-errors-tbody"></tbody>
+              </table>
+            </div>
+            <div id="report-clean-msg" class="success-banner hidden">
+              Toàn bộ các dòng dữ liệu đều hợp lệ và đã được nạp thành công!
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: AUDIT LOGS -->
+        <section id="tab-logs" class="tab-panel">
+          <div class="card toolbar-card">
+            <div class="toolbar">
+              <select id="log-filter-action" class="input">
+                <option value="">Tất cả thao tác</option>
+                <option value="ADD">ADD (Thêm mới)</option>
+                <option value="UPDATE">UPDATE (Chỉnh sửa)</option>
+                <option value="DELETE">DELETE (Xóa)</option>
+                <option value="IMPORT">IMPORT (Tổng kết)</option>
+              </select>
+              <select id="log-filter-entity" class="input">
+                <option value="">Tất cả đối tượng</option>
+                <option value="COURSE">Khóa học (COURSE)</option>
+                <option value="STUDENT">Học viên (STUDENT)</option>
+              </select>
+              <select id="log-limit" class="input short-input">
+                <option value="50">50 dòng</option>
+                <option value="100" selected>100 dòng</option>
+                <option value="300">300 dòng</option>
+              </select>
+              <button id="btn-reload-logs" class="btn btn-secondary" type="button">↻ Tải lại log</button>
+              <button id="btn-clear-logs" class="btn btn-danger" type="button">🗑 Xóa toàn bộ log</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width: 160px;">Thời gian</th>
+                    <th style="width: 95px;">Thao tác</th>
+                    <th style="width: 95px;">Loại</th>
+                    <th style="width: 110px;">Mã / Nguồn</th>
+                    <th>Chi tiết thay đổi (logs/audit.log)</th>
+                  </tr>
+                </thead>
+                <tbody id="logs-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: COURSE ADD / EDIT -->
+  <div id="course-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="course-modal-title">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="course-modal-title">Thêm khóa học mới</h3>
+        <button class="modal-close" type="button" data-close-modal="course-modal">&times;</button>
+      </div>
+      <form id="course-form" class="modal-body" novalidate>
+        <div id="course-form-error" class="alert-error hidden"></div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="cf-code">Mã khóa học (tối đa 6 ký tự) *</label>
+            <input id="cf-code" type="text" maxlength="12" placeholder="VD: EN101" required>
+          </div>
+          <div class="form-field">
+            <label for="cf-name">Tên khóa học *</label>
+            <input id="cf-name" type="text" placeholder="VD: Giao tiếp cơ bản" required>
+          </div>
+          <div class="form-field">
+            <label for="cf-language">Ngôn ngữ *</label>
+            <select id="cf-language" required>
+              <option value="ENGLISH">Tiếng Anh</option>
+              <option value="JAPANESE">Tiếng Nhật</option>
+              <option value="KOREAN">Tiếng Hàn</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="cf-level">Trình độ theo ngôn ngữ *</label>
+            <select id="cf-level" required></select>
+          </div>
+          <div class="form-field">
+            <label for="cf-sessions">Số buổi học (≥ 1) *</label>
+            <input id="cf-sessions" type="number" min="1" value="24" required>
+          </div>
+          <div class="form-field">
+            <label for="cf-minutes">Số phút / buổi (45–180) *</label>
+            <input id="cf-minutes" type="number" min="1" value="90" required>
+          </div>
+          <div class="form-field">
+            <label for="cf-tuition">Học phí (0 – 30.000.000 VNĐ) *</label>
+            <input id="cf-tuition" type="number" value="3500000" required>
+          </div>
+          <div class="form-field">
+            <label for="cf-max-students">Sĩ số tối đa (1–30 HV) *</label>
+            <input id="cf-max-students" type="number" value="20" required>
+          </div>
+        </div>
+
+        <div class="schedule-box">
+          <div class="schedule-title">Lịch học của khóa học</div>
+          <div class="form-field">
+            <label>Thứ học trong tuần *</label>
+            <div id="cf-days-chips" class="day-chips">
+              <button type="button" class="day-chip" data-day="T2">T2</button>
+              <button type="button" class="day-chip" data-day="T3">T3</button>
+              <button type="button" class="day-chip" data-day="T4">T4</button>
+              <button type="button" class="day-chip" data-day="T5">T5</button>
+              <button type="button" class="day-chip" data-day="T6">T6</button>
+              <button type="button" class="day-chip" data-day="T7">T7</button>
+              <button type="button" class="day-chip" data-day="CN">CN</button>
+            </div>
+            <input id="cf-days-text" type="text" placeholder="Hoặc nhập tay: T2, T4, T6" value="T2, T4, T6">
+          </div>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="cf-date">Ngày khai giảng (dd/MM/yyyy) *</label>
+              <div class="date-input-row">
+                <input id="cf-date" type="text" placeholder="15/05/2026" required>
+                <input id="cf-date-picker" type="date" class="date-picker-btn" title="Chọn nhanh trên lịch">
+              </div>
+            </div>
+            <div class="form-field">
+              <label for="cf-time">Giờ bắt đầu (HH:mm) *</label>
+              <input id="cf-time" type="text" placeholder="18:30" value="18:30" required>
+            </div>
+          </div>
+          <div id="cf-preview" class="preview-strip">Tổng thời lượng: 36.00 giờ</div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="course-modal">Hủy</button>
+          <button type="submit" class="btn btn-primary" id="course-submit-btn">Lưu khóa học</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: STUDENT ADD / EDIT -->
+  <div id="student-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="student-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="student-modal-title">Thêm học viên mới</h3>
+        <button class="modal-close" type="button" data-close-modal="student-modal">&times;</button>
+      </div>
+      <form id="student-form" class="modal-body" novalidate>
+        <div id="student-form-error" class="alert-error hidden"></div>
+        <div id="sf-id-banner" class="info-banner">Mã học viên sẽ được hệ thống tự sinh nối tiếp (HVxxxx).</div>
+        <div class="form-grid">
+          <div class="form-field full-span">
+            <label for="sf-name">Họ và tên *</label>
+            <input id="sf-name" type="text" placeholder="VD: Nguyễn Văn An" required>
+          </div>
+          <div class="form-field">
+            <label for="sf-birthyear">Năm sinh *</label>
+            <input id="sf-birthyear" type="number" placeholder="VD: 2002" value="2002" required>
+          </div>
+          <div class="form-field">
+            <label for="sf-phone">Số điện thoại (10 số VN) *</label>
+            <input id="sf-phone" type="text" placeholder="VD: 0912345678" required>
+          </div>
+          <div class="form-field full-span">
+            <label for="sf-audience">Đối tượng học viên *</label>
+            <select id="sf-audience" required>
+              <option value="UNIVERSITY_STUDENT">Sinh viên</option>
+              <option value="WORKING_ADULT">Người đi làm</option>
+              <option value="KIDS">Thiếu nhi</option>
+            </select>
+          </div>
+          <div class="form-field full-span">
+            <label for="sf-note">Ghi chú riêng <span id="sf-note-counter" class="muted">(0 / 200)</span></label>
+            <textarea id="sf-note" rows="3" placeholder="Tối đa 200 ký tự (có thể để trống)..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="student-modal">Hủy</button>
+          <button type="submit" class="btn btn-primary" id="student-submit-btn">Lưu học viên</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM DELETE -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 id="confirm-title">Xác nhận xóa</h3>
+        <button class="modal-close" type="button" data-close-modal="confirm-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-message"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="confirm-modal">Hủy</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok-btn">Xóa ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

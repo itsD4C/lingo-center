@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lingo Center — Bộ Sơ đồ Kiến trúc & OOP (100% Từ Code Thực Tế)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --success: #059669;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --purple: #7c3aed;
+      --radius: 14px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%);
+      color: #fff;
+      padding: 28px 32px;
+      box-shadow: 0 8px 28px rgba(30, 58, 138, 0.22);
+    }
+
+    .header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      margin-bottom: 10px;
+    }
+
+    header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    header p {
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .stat-pill {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 8px 14px;
+      border-radius: 10px;
+      text-align: center;
+      min-width: 108px;
+    }
+
+    .stat-pill strong {
+      display: block;
+      font-size: 18px;
+      line-height: 1.2;
+    }
+
+    .stat-pill span {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 24px auto 48px;
+      padding: 0 20px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+    }
+
+    .panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel.active { display: block; }
+
+    .panel-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border);
+      background: #fafcff;
+    }
+
+    .panel-title h2 {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .panel-title p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-alt);
+      border-color: #cbd5e1;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+
+    .zoom-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      min-width: 48px;
+      text-align: center;
+    }
+
+    .canvas-wrap {
+      overflow: auto;
+      padding: 28px;
+      min-height: 460px;
+      background:
+        radial-gradient(#cbd5e1 1px, transparent 1px) 0 0 / 20px 20px,
+        #ffffff;
+    }
+
+    .diagram-stage {
+      transform-origin: top left;
+      transition: transform 0.12s ease;
+      display: inline-block;
+      min-width: 100%;
+    }
+
+    .diagram-stage svg {
+      max-width: none !important;
+      height: auto !important;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 12px 22px;
+      background: var(--surface-alt);
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 2px solid transparent;
+    }
+
+    .api-wrap {
+      padding: 22px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      background: var(--surface-alt);
+      border-bottom: 2px solid var(--border);
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tr:hover td { background: #f8fafc; }
+
+    code {
+      font-family: "Cascadia Code", Consolas, Monaco, monospace;
+      font-size: 12.5px;
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #0f172a;
+    }
+
+    .method {
+      display: inline-block;
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      min-width: 58px;
+      text-align: center;
+    }
+    .m-get { background: #eff6ff; color: #1d4ed8; }
+    .m-post { background: #ecfdf5; color: #047857; }
+    .m-put { background: #fffbeb; color: #b45309; }
+    .m-del { background: #fef2f2; color: #b91c1c; }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .fallback-note {
+      padding: 16px 22px;
+      background: #fffbeb;
+      border-bottom: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 13px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <div class="badge">Architecture &amp; OOP Blueprint • Pure JDK 8+ &amp; Web SPA</div>
+        <h1>Hệ thống Quản lý Trung tâm Ngoại ngữ Lingo</h1>
+        <p>Bộ sơ đồ thiết kế lại 100% từ source code thực tế (39 file Java • 9 packages • 14 REST APIs • 2 Automated Test Suites)</p>
+      </div>
+      <div class="stats-row">
+        <div class="stat-pill"><strong>39</strong><span>Java Classes</span></div>
+        <div class="stat-pill"><strong>14</strong><span>REST APIs</span></div>
+        <div class="stat-pill"><strong>200</strong><span>Max Courses</span></div>
+        <div class="stat-pill"><strong>10,000+</strong><span>Students Scale</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="arch">1. Kiến trúc Hệ thống (DAG)</button>
+      <button class="tab-btn" data-tab="class">2. Sơ đồ Lớp OOP &amp; Ngoại lệ</button>
+      <button class="tab-btn" data-tab="import">3. Luồng Import Excel / CSV</button>
+      <button class="tab-btn" data-tab="seq">4. Sequence Web SPA &amp; REST API</button>
+      <button class="tab-btn" data-tab="storage">5. Lưu trữ Atomic &amp; Bộ đếm HV</button>
+      <button class="tab-btn" data-tab="api">6. Danh mục 14 REST APIs</button>
+    </div>
+
+    <div id="offline-warning" class="fallback-note">
+      Trình duyệt đang ngoại tuyến nên không tải được thư viện <code>mermaid.js</code> từ CDN. Bạn vẫn có thể xem toàn bộ sơ đồ trực tiếp trong <code>docs/architecture.md</code> bằng VS Code / GitHub hoặc kết nối mạng và tải lại trang này.
+    </div>
+
+    <!-- PANEL 1: SYSTEM ARCHITECTURE -->
+    <section id="panel-arch" class="panel active">
+      <div class="panel-toolbar">
+        <div class="panel-title">
+          <h2>1. Kiến trúc Tổng thể &amp; Phân tầng DAG</h2>
+          <p>Web Admin SPA (WebMain :8080) và Console CLI (Main) chia sẻ chung lõi OOP, kho CSV nguyên tử và nhật ký audit.log.</p>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn" data-zoom-out="arch">− Thu nhỏ</button>
+          <span class="zoom-badge" id="zoom-arch">100%</span>
+          <button class="btn" data-zoom-in="arch">+ Phóng to</button>
+          <button class="btn" data-zoom-reset="arch">100%</button>
+          <button class="btn" data-copy="arch">Copy Mermaid</button>
+          <button class="btn btn-primary" data-download="arch">Tải SVG</button>
+        </div>
+      </div>
+      <div class="canvas-wrap"><div class="diagram-stage" id="stage-arch"></div></div>
+      <div class="legend">
+        <span class="legend-item"><span class="dot" style="background:#eff6ff;border-color:#2563eb"></span>Client / UI</span>
+        <span class="legend-item"><span class="dot" style="background:#f5f3ff;border-color:#7c3aed"></span>Composition Root</span>
+        <span class="legend-item"><span class="dot" style="background:#ecfeff;border-color:#0891b2"></span>Presentation (Web / CLI)</span>
+        <span class="legend-item"><span class="dot" style="background:#ecfdf5;border-color:#059669"></span>Service Layer</span>
+        <span class="legend-item"><span class="dot" style="background:#fffbeb;border-color:#d97706"></span>Importer Pipeline</span>
+        <span class="legend-item"><span class="dot" style="background:#fef2f2;border-color:#dc2626"></span>Domain &amp; Policy</span>
+        <span class="legend-item"><span class="dot" style="background:#f1f5f9;border-color:#475569"></span>Persistence &amp; Audit</span>
+      </div>
+    </section>
+
+    <!-- PANEL 2: OOP CLASS DIAGRAM -->
+    <section id="panel-class" class="panel">
+      <div class="panel-toolbar">
+        <div class="panel-title">
+          <h2>2. Sơ đồ Lớp OOP — Model, Service, Repository &amp; Audit</h2>
+          <p>Đầy đủ Encapsulation, Template Method (AbstractCsvRepository), Value Object (CourseSchedule) và phân cấp LingoException.</p>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn" data-zoom-out="class">− Thu nhỏ</button>
+          <span class="zoom-badge" id="zoom-class">100%</span>
+          <button class="btn" data-zoom-in="class">+ Phóng to</button>
+          <button class="btn" data-zoom-reset="class">100%</button>
+          <button class="btn" data-copy="class">Copy Mermaid</button>
+          <button class="btn btn-primary" data-download="class">Tải SVG</button>
+        </div>
+      </div>
+      <div class="canvas-wrap"><div class="diagram-stage" id="stage-class"></div></div>
+    </section>
+
+    <!-- PANEL 3: IMPORT FLOW -->
+    <section id="panel-import" class="panel">
+      <div class="panel-toolbar">
+        <div class="panel-title">
+          <h2>3. Luồng Import Excel (.xlsx) / CSV &amp; Báo cáo Lỗi</h2>
+          <p>Strategy Pattern (XlsxFileReader OOXML chống XXE / CsvFileReader) + cô lập dòng lỗi + ghi batch nguyên tử.</p>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn" data-zoom-out="import">− Thu nhỏ</button>
+          <span class="zoom-badge" id="zoom-import">100%</span>
+          <button class="btn" data-zoom-in="import">+ Phóng to</button>
+          <button class="btn" data-zoom-reset="import">100%</button>
+          <button class="btn" data-copy="import">Copy Mermaid</button>
+          <button class="btn btn-primary" data-download="import">Tải SVG</button>
+        </div>
+      </div>
+      <div class="canvas-wrap"><div class="diagram-stage" id="stage-import"></div></div>
+    </section>
+
+    <!-- PANEL 4: SEQUENCE DIAGRAM -->
+    <section id="panel-seq" class="panel">
+      <div class="panel-toolbar">
+        <div class="panel-title">
+          <h2>4. Luồng Tương tác End-to-End: Web SPA ↔ LingoWebServer ↔ Core</h2>
+          <p>3 kịch bản thực tế: Sửa khóa học + Strict Date + Audit BEFORE/AFTER, Phân trang 10.000+ HV, và Upload Binary .xlsx.</p>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn" data-zoom-out="seq">− Thu nhỏ</button>
+          <span class="zoom-badge" id="zoom-seq">100%</span>
+          <button class="btn" data-zoom-in="seq">+ Phóng to</button>
+          <button class="btn" data-zoom-reset="seq">100%</button>
+          <button class="btn" data-copy="seq">Copy Mermaid</button>
+          <button class="btn btn-primary" data-download="seq">Tải SVG</button>
+        </div>
+      </div>
+      <div class="canvas-wrap"><div class="diagram-stage" id="stage-seq"></div></div>
+    </section>
+
+    <!-- PANEL 5: STORAGE & LIFECYCLE -->
+    <section id="panel-storage" class="panel">
+      <div class="panel-toolbar">
+        <div class="panel-title">
+          <h2>5. Lưu trữ An toàn (Crash-Safe) &amp; Vòng đời Bộ đếm Học viên</h2>
+          <p>Cơ chế ghi .tmp → ATOMIC_MOVE, đồng bộ StudentIdGenerator và tính bất biến của totalProfilesCreated.</p>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn" data-zoom-out="storage">− Thu nhỏ</button>
+          <span class="zoom-badge" id="zoom-storage">100%</span>
+          <button class="btn" data-zoom-in="storage">+ Phóng to</button>
+          <button class="btn" data-zoom-reset="storage">100%</button>
+          <button class="btn" data-copy="storage">Copy Mermaid</button>
+          <button class="btn btn-primary" data-download="storage">Tải SVG</button>
+        </div>
+      </div>
+      <div class="canvas-wrap"><div class="diagram-stage" id="stage-storage"></div></div>
+    </section>
+
+    <!-- PANEL 6: API REFERENCE -->
+    <section id="panel-api" class="panel">
+      <div class="panel-toolbar">
+        <div class="panel-title">
+          <h2>6. Bảng Tra cứu 14 REST API Endpoints &amp; Quy định CenterPolicy</h2>
+          <p>Trích xuất trực tiếp từ <code>LingoApiHandler.java</code> và <code>CenterPolicy.java</code>.</p>
+        </div>
+      </div>
+      <div class="api-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Endpoint</th>
+              <th>Chức năng</th>
+              <th>Tham số / Payload</th>
+              <th>HTTP Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="method m-get">GET</span></td><td><code>/api/overview</code></td><td>KPI tổng quan, phân bố Ngôn ngữ &amp; Đối tượng, CenterPolicy &amp; <code>levelsByLanguage</code></td><td>—</td><td><code>200</code></td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td><code>/api/courses</code></td><td>Danh sách khóa học (tìm không dấu, lọc, sắp xếp)</td><td><code>q</code>, <code>lang</code>, <code>level</code>, <code>sort</code></td><td><code>200</code>, <code>400</code></td></tr>
+            <tr><td><span class="method m-post">POST</span></td><td><code>/api/courses</code></td><td>Thêm khóa học mới kèm lịch học <code>CourseSchedule</code></td><td>JSON 11 trường</td><td><code>201</code>, <code>400</code>, <code>409</code></td></tr>
+            <tr><td><span class="method m-put">PUT</span></td><td><code>/api/courses/{code}</code></td><td>Cập nhật nguyên tử + ghi log <code>BEFORE / AFTER</code></td><td>JSON 10 trường</td><td><code>200</code>, <code>400</code>, <code>404</code></td></tr>
+            <tr><td><span class="method m-del">DELETE</span></td><td><code>/api/courses/{code}</code></td><td>Xóa khóa học + ghi log <code>DELETE</code></td><td>—</td><td><code>200</code>, <code>404</code></td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td><code>/api/students</code></td><td>Danh sách học viên <strong>phân trang phía server</strong></td><td><code>q</code>, <code>audience</code>, <code>sort</code>, <code>page</code>, <code>size</code> (1..200)</td><td><code>200</code>, <code>400</code></td></tr>
+            <tr><td><span class="method m-post">POST</span></td><td><code>/api/students</code></td><td>Thêm học viên thủ công (tự sinh mã <code>HVxxxx</code>)</td><td>JSON 5 trường</td><td><code>201</code>, <code>400</code></td></tr>
+            <tr><td><span class="method m-put">PUT</span></td><td><code>/api/students/{id}</code></td><td>Cập nhật nguyên tử + ghi log <code>BEFORE / AFTER</code></td><td>JSON 5 trường</td><td><code>200</code>, <code>400</code>, <code>404</code></td></tr>
+            <tr><td><span class="method m-del">DELETE</span></td><td><code>/api/students/{id}</code></td><td>Xóa học viên (giữ nguyên <code>totalProfilesCreated</code>)</td><td>—</td><td><code>200</code>, <code>404</code></td></tr>
+            <tr><td><span class="method m-post">POST</span></td><td><code>/api/import/courses</code></td><td>Upload binary <code>.xlsx</code> / <code>.csv</code> (≤ 20 MB) import khóa học</td><td><code>?filename=...</code> + binary body</td><td><code>200</code>, <code>400</code></td></tr>
+            <tr><td><span class="method m-post">POST</span></td><td><code>/api/import/students</code></td><td>Upload binary <code>.xlsx</code> / <code>.csv</code> (≤ 20 MB) import học viên</td><td><code>?filename=...</code> + binary body</td><td><code>200</code>, <code>400</code></td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td><code>/api/logs</code></td><td>Xem &amp; lọc nhật ký từ <code>logs/audit.log</code> (mới nhất trước)</td><td><code>limit</code> (1..500), <code>action</code>, <code>entity</code></td><td><code>200</code></td></tr>
+            <tr><td><span class="method m-del">DELETE</span></td><td><code>/api/logs</code></td><td>Xóa toàn bộ nội dung <code>logs/audit.log</code> (giải phóng dung lượng)</td><td>—</td><td><code>200</code></td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td><code>/api/samples/{name}</code></td><td>Tải 4 file mẫu theo allowlist</td><td><code>courses_sample.*</code>, <code>students_sample.*</code></td><td><code>200</code>, <code>404</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const DIAGRAMS = {
+      arch: `flowchart TB
+    classDef client fill:#eff6ff,stroke:#2563eb,stroke-width:2px,color:#0f172a
+    classDef entry fill:#f5f3ff,stroke:#7c3aed,stroke-width:2px,color:#0f172a
+    classDef ui fill:#ecfeff,stroke:#0891b2,stroke-width:2px,color:#0f172a
+    classDef service fill:#ecfdf5,stroke:#059669,stroke-width:2px,color:#0f172a
+    classDef importer fill:#fffbeb,stroke:#d97706,stroke-width:2px,color:#0f172a
+    classDef domain fill:#fef2f2,stroke:#dc2626,stroke-width:2px,color:#0f172a
+    classDef storage fill:#f1f5f9,stroke:#475569,stroke-width:2px,color:#0f172a
+
+    subgraph Clients["1. Lớp Giao diện Người dùng (Clients)"]
+        Browser["Web SPA - web/index.html + app.js + styles.css\\n5 Tabs: Tổng quan | Khóa học | Học viên | Import | Audit Log"]
+        Terminal["Terminal / Console UTF-8\\nMenu tương tác bàn phím"]
+    end
+
+    subgraph Entrypoints["2. Composition Roots (com.lingo)"]
+        WebMain["WebMain\\n--port 8080 (fallback 8081) + ShutdownHook"]
+        CliMain["Main\\nUTF-8 Console + Wire Core OOP"]
+    end
+
+    subgraph Presentation["3. Lớp Trình diễn Song song (Dual Presentation)"]
+        subgraph WebPkg["com.lingo.web"]
+            WebServer["LingoWebServer\\nHttpServer 127.0.0.1 + SingleThreadExecutor"]
+            StaticH["StaticFileHandler\\nChặn Path Traversal '..'"]
+            ApiH["LingoApiHandler\\n14 REST API /api/*"]
+            WebUtil["JsonCodec + HttpUtils\\nJSON Parser + HTTP 400/404/409/500"]
+        end
+        subgraph UiPkg["com.lingo.ui"]
+            ConsoleApp["ConsoleApp\\nĐiều phối Menu chính"]
+            Menus["CourseMenu | StudentMenu | ImportMenu"]
+            CliUtil["InputHelper + ConsoleTablePrinter"]
+        end
+    end
+
+    subgraph Application["4. Lớp Nghiệp vụ & Import Pipeline"]
+        subgraph ServicePkg["com.lingo.service"]
+            CourseSvc["CourseService\\nCRUD, Search, Sort, Capacity <= 200"]
+            StudentSvc["StudentService\\nAuto-ID HVxxxx, Counter Sync, CRUD, Search"]
+        end
+        subgraph ImportPkg["com.lingo.importer"]
+            Importers["AbstractTabularImporter\\nCourseImporter | StudentImporter"]
+            Readers["TabularFileReader\\nXlsxFileReader (OOXML/XXE-safe) | CsvFileReader"]
+        end
+    end
+
+    subgraph Core["5. Lõi Miền, Chính sách & Ngoại lệ"]
+        ModelPkg["com.lingo.model\\nCourse | CourseSchedule | Student | StudentIdGenerator\\nLanguage | TargetAudience | Identifiable | TextSupport"]
+        ConfigPkg["com.lingo.config\\nCenterPolicy (Immutable Rules)"]
+        ExPkg["com.lingo.exception\\nLingoException -> Validation | DuplicateId\\nCapacityExceeded | EntityNotFound | Storage"]
+    end
+
+    subgraph Infra["6. Lưu trữ & Nhật ký (Persistence & Audit)"]
+        RepoPkg["com.lingo.repository\\nRepository | AbstractCsvRepository | CsvCodec\\nCsvFileCourseRepository | CsvFileStudentRepository | MetadataStore"]
+        LogPkg["com.lingo.logging\\nAuditLogger | FileAuditLogger | AuditEntry"]
+    end
+
+    subgraph Files["7. Tệp Dữ liệu Cục bộ (Local File Storage)"]
+        DataFiles["data/courses.csv\\ndata/students.csv\\ndata/metadata.properties"]
+        LogFile["logs/audit.log\\nAppend-only UTF-8"]
+        SampleFiles["sample-data/\\ncourses_sample & students_sample (.xlsx/.csv)"]
+    end
+
+    Browser -->|"HTTP GET / & /api/*"| WebServer
+    Terminal -->|"Stdin / Stdout"| ConsoleApp
+    WebMain --> WebServer
+    CliMain --> ConsoleApp
+    WebServer --> StaticH
+    WebServer --> ApiH
+    ApiH --> WebUtil
+    ConsoleApp --> Menus
+    Menus --> CliUtil
+    ApiH --> CourseSvc
+    ApiH --> StudentSvc
+    ApiH --> Importers
+    ApiH --> LogPkg
+    ApiH -.->|"GET /api/samples/*"| SampleFiles
+    Menus --> CourseSvc
+    Menus --> StudentSvc
+    Menus --> Importers
+    ConsoleApp --> LogPkg
+    Importers --> Readers
+    Importers --> CourseSvc
+    Importers --> StudentSvc
+    CourseSvc --> RepoPkg
+    StudentSvc --> RepoPkg
+    CourseSvc --> LogPkg
+    StudentSvc --> LogPkg
+    CourseSvc --> ModelPkg
+    StudentSvc --> ModelPkg
+    RepoPkg --> ModelPkg
+    ModelPkg --> ConfigPkg
+    ModelPkg --> ExPkg
+    CourseSvc --> ConfigPkg
+    StudentSvc --> ConfigPkg
+    RepoPkg -->|"Atomic .tmp -> move"| DataFiles
+    LogPkg -->|"Synchronized Append"| LogFile
+
+    class Browser,Terminal client
+    class WebMain,CliMain entry
+    class WebServer,StaticH,ApiH,WebUtil,ConsoleApp,Menus,CliUtil ui
+    class CourseSvc,StudentSvc service
+    class Importers,Readers importer
+    class ModelPkg,ConfigPkg,ExPkg domain
+    class RepoPkg,LogPkg,DataFiles,LogFile,SampleFiles storage`,
+
+      class: `classDiagram
+    direction TB
+
+    class Identifiable~ID~ {
+        <<interface>>
+        +getId() ID
+    }
+
+    class CenterPolicy {
+        <<immutable>>
+        -int maxCourseCodeLength = 6
+        -int minMinutesPerSession = 45
+        -int maxMinutesPerSession = 180
+        -int minStudentsPerCourse = 1
+        -int maxStudentsPerCourse = 30
+        -long minTuitionFee = 0
+        -long maxTuitionFee = 30000000
+        -int maxTotalCourses = 200
+        -int maxNoteLength = 200
+        +defaultPolicy()$ CenterPolicy
+    }
+
+    class Language {
+        <<enumeration>>
+        ENGLISH
+        JAPANESE
+        KOREAN
+        +getMaxLevel() int
+        +getLevelCode(int) String
+        +parseLevel(String) int
+        +fromText(String)$ Language
+    }
+
+    class TargetAudience {
+        <<enumeration>>
+        WORKING_ADULT
+        UNIVERSITY_STUDENT
+        KIDS
+        +fromText(String)$ TargetAudience
+    }
+
+    class CourseSchedule {
+        <<value object>>
+        -EnumSet~DayOfWeek~ studyDays
+        -LocalDate startDate
+        -LocalTime startTime
+        +of(String, String, String, CenterPolicy)$ CourseSchedule
+        +getEndTime(int) LocalTime
+        +formatSummary(int) String
+    }
+
+    class Course {
+        -final String courseCode
+        -String courseName
+        -Language language
+        -int level
+        -int totalSessions
+        -int minutesPerSession
+        -long tuitionFee
+        -int maxStudents
+        -CourseSchedule schedule
+        +getTotalHours() double
+        +updateAll(...) void
+        +toAuditString() String
+    }
+
+    class Student {
+        -int totalProfilesCreated$
+        -final String studentId
+        -String fullName
+        -int birthYear
+        -String phoneNumber
+        -TargetAudience audience
+        -String note
+        +createNew(...)$ Student
+        +rehydrate(...)$ Student
+        +getTotalProfilesCreated()$ int
+        +updateAll(...) void
+        +toAuditString() String
+    }
+
+    class StudentIdGenerator {
+        -int nextSequence
+        +nextId() String
+        +syncWithExistingId(String) void
+        +initNextSequence(int) void
+    }
+
+    class Repository~T, ID~ {
+        <<interface>>
+        +save(T) void
+        +saveAll(Collection~T~) void
+        +update(T) void
+        +findById(ID) Optional~T~
+        +findAll() List~T~
+        +deleteById(ID) boolean
+        +count() int
+    }
+
+    class AbstractCsvRepository~T~ {
+        <<abstract>>
+        #Path storageFile
+        #Map~String, T~ store
+        #load() void
+        #persist() void
+    }
+
+    class CsvFileCourseRepository
+    class CsvFileStudentRepository
+
+    class MetadataStore {
+        -Path metadataFile
+        +save(int, int) void
+        +getTotalProfilesCreated() int
+        +getNextStudentSequence() int
+    }
+
+    class AuditLogger {
+        <<interface>>
+        +log(String, String, String, String) void
+        +logBatch(List~AuditEntry~) void
+        +readRecentLogs(int) List~String~
+        +clearLogs() int
+    }
+
+    class FileAuditLogger {
+        -Path logFile
+    }
+
+    class CourseService {
+        +addCourse(Course) void
+        +addCoursesBatch(...) void
+        +updateCourse(...) Course
+        +deleteCourse(String) void
+        +search(String, Language, Integer) List~Course~
+    }
+
+    class StudentService {
+        +createStudentManually(...) Student
+        +importStudentsBatch(...) void
+        +updateStudent(...) Student
+        +deleteStudent(String) void
+        +search(String, TargetAudience) List~Student~
+    }
+
+    Identifiable <|.. Course
+    Identifiable <|.. Student
+    Course *-- "1" CourseSchedule : schedule
+    Course --> Language
+    Student --> TargetAudience
+    Course ..> CenterPolicy
+    CourseSchedule ..> CenterPolicy
+    Student ..> CenterPolicy
+
+    Repository <|.. AbstractCsvRepository
+    AbstractCsvRepository <|-- CsvFileCourseRepository
+    AbstractCsvRepository <|-- CsvFileStudentRepository
+    AuditLogger <|.. FileAuditLogger
+
+    CourseService --> Repository
+    CourseService --> AuditLogger
+    CourseService --> CenterPolicy
+    StudentService --> Repository
+    StudentService --> StudentIdGenerator
+    StudentService --> MetadataStore
+    StudentService --> AuditLogger
+    StudentService --> CenterPolicy`,
+
+      import: `flowchart TD
+    classDef input fill:#eff6ff,stroke:#2563eb,stroke-width:2px,color:#0f172a
+    classDef strategy fill:#fffbeb,stroke:#d97706,stroke-width:2px,color:#0f172a
+    classDef process fill:#ecfeff,stroke:#0891b2,stroke-width:2px,color:#0f172a
+    classDef decision fill:#f5f3ff,stroke:#7c3aed,stroke-width:2px,color:#0f172a
+    classDef ok fill:#ecfdf5,stroke:#059669,stroke-width:2px,color:#0f172a
+    classDef err fill:#fef2f2,stroke:#dc2626,stroke-width:2px,color:#0f172a
+
+    Start(["Đầu vào: Web Upload Binary <= 20MB\\nhoặc Console CLI Path"]) --> CheckFile{"File tồn tại &\\nđuôi .xlsx / .csv?"}
+    CheckFile -->|"Không"| ThrowVal["Ném ValidationException\\n(Web: 400 | CLI: in lỗi)"]
+    CheckFile -->|"Có"| SelectReader["AbstractTabularImporter.selectReader()"]
+    SelectReader -->|"ext == xlsx"| XlsxReader["XlsxFileReader\\nZipFile + XXE-hardened DOM\\nsharedStrings + styles date/time serial"]
+    SelectReader -->|"ext == csv"| CsvReader["CsvFileReader\\nTái sử dụng CsvCodec RFC 4180 + UTF-8 BOM"]
+    XlsxReader --> RawRows["List RawRow (bỏ dòng 0 tiêu đề)"]
+    CsvReader --> RawRows
+    RawRows --> Loop{"Duyệt từng RawRow i = 1..n"}
+    Loop --> Validate["validateAndParse(row, seenIds, stagedCount)\\n- Kiểm tra số cột (KH: 11 | HV: 5-6)\\n- Kiểm tra trùng trong Repo & seenIds\\n- KH: kiểm tra giới hạn <= 200 khóa\\n- Validate Policy, CourseSchedule STRICT, SĐT VN"]
+    Validate -->|"Hợp lệ"| Stage["Thêm vào validBatch & seenIds\\n(HV dùng Student.rehydrate)\\nreport.incrementSuccessCount()"]
+    Validate -->|"LingoException /\\nIllegalArgumentException"| RecordErr["report.addError(rowNumber, rawSummary, reason)\\nKHÔNG dừng tiến trình"]
+    Stage --> Loop
+    RecordErr --> Loop
+    Loop -->|"Hết file"| Commit["commitBatch(validBatch, sourceFile, totalRows, errorCount)"]
+    Commit --> SaveRepo["Repository.saveAll(validBatch)\\nGhi 1 lần duy nhất (Atomic .tmp -> move)"]
+    SaveRepo --> SyncMeta["Nếu là Student:\\n+totalProfilesCreated += batch.size()\\n+StudentIdGenerator.syncWithExistingId()\\n+MetadataStore.save()"]
+    SyncMeta --> LogBatch["FileAuditLogger.logBatch()\\nGhi ADD từng bản ghi + 1 dòng IMPORT tổng kết"]
+    LogBatch --> Done(["Trả về ImportReport\\n(Web: JSON bảng lỗi | CLI: formatReport)\\nWeb xóa file tạm trong khối finally"])
+
+    class Start,Done input
+    class XlsxReader,CsvReader strategy
+    class SelectReader,RawRows,Validate,Commit,SaveRepo,SyncMeta,LogBatch process
+    class CheckFile,Loop decision
+    class Stage ok
+    class ThrowVal,RecordErr err`,
+
+      seq: `sequenceDiagram
+    autonumber
+    actor User as Quản trị viên (Browser)
+    participant SPA as Web SPA (app.js)
+    participant Server as LingoWebServer (SingleThread)
+    participant API as LingoApiHandler
+    participant Svc as CourseService / StudentService
+    participant Repo as AbstractCsvRepository + MetadataStore
+    participant Log as FileAuditLogger (audit.log)
+
+    rect rgb(239, 246, 255)
+        note over User,Log: Kịch bản A: Sửa Khóa học kèm Strict Date Validation & Audit Log BEFORE/AFTER
+        User->>SPA: Mở Modal sửa EN101, chọn Thứ + Ngày + Giờ -> Lưu
+        SPA->>Server: PUT /api/courses/EN101 (JSON body)
+        Server->>API: handleUpdateCourse("EN101")
+        API->>API: JsonCodec.parseObject() & CourseSchedule.of() (STRICT)
+        alt Dữ liệu sai (VD: 31/04/2026 hoặc học phí âm)
+            API-->>SPA: HTTP 400 {"error": "Ngay thang khong hop le...", "status": 400}
+            SPA-->>User: Hiển thị banner lỗi ngay trong Modal
+        else Dữ liệu hợp lệ
+            API->>Svc: courseService.updateCourse(...)
+            Svc->>Svc: existing.updateAll(...) (Atomic, không sửa dở dang)
+            Svc->>Repo: courseRepo.update(existing) -> ghi atomic courses.csv
+            Svc->>Log: log("UPDATE", "COURSE", "EN101", "BEFORE: ... | AFTER: ...")
+            API-->>SPA: HTTP 200 Course JSON (totalHours, endTime, scheduleSummary)
+            SPA-->>User: Đóng Modal, Toast thành công, tải lại KPI & bảng
+        end
+    end
+
+    rect rgb(236, 253, 245)
+        note over User,Log: Kịch bản B: Tra cứu & Phân trang 10.000+ Học viên phía Server
+        User->>SPA: Nhập từ khóa / chọn Đối tượng / chuyển trang (20/50/100)
+        SPA->>Server: GET /api/students?q=...&audience=...&sort=id_asc&page=2&size=50
+        Server->>API: handleListStudents()
+        API->>Svc: studentService.search(q, audience) (TextSupport.fold)
+        API->>API: Sắp xếp tự nhiên (Student.BY_ID_ASC) & cắt lát [from..to]
+        API-->>SPA: HTTP 200 {items[50], page, totalPages, activeCount, totalProfilesCreated}
+        SPA-->>User: Render 50 dòng mượt mà + thanh phân trang
+    end
+
+    rect rgb(255, 251, 235)
+        note over User,Log: Kịch bản C: Kéo-thả Upload file .xlsx/.csv Import Học viên
+        User->>SPA: Kéo thả students_sample.xlsx vào Dropzone
+        SPA->>Server: POST /api/import/students?filename=students_sample.xlsx
+        Server->>API: handleImport() -> sanitize filename -> temp file
+        API->>Svc: studentImporter.importFromFile(tempFile) -> commitBatch()
+        Svc->>Repo: saveAll(validBatch) + MetadataStore.save()
+        Svc->>Log: logBatch(ADD... + IMPORT summary)
+        API->>API: finally { Files.deleteIfExists(tempFile & tempDir) }
+        API-->>SPA: HTTP 200 ImportReport JSON {totalRows, successCount, errorCount, errors[]}
+        SPA-->>User: Hiển thị 3 thẻ KPI Import & bảng chi tiết từng dòng lỗi
+    end`,
+
+      storage: `flowchart LR
+    classDef mem fill:#eff6ff,stroke:#2563eb,stroke-width:2px,color:#0f172a
+    classDef op fill:#ecfdf5,stroke:#059669,stroke-width:2px,color:#0f172a
+    classDef disk fill:#f1f5f9,stroke:#475569,stroke-width:2px,color:#0f172a
+    classDef rule fill:#fffbeb,stroke:#d97706,stroke-width:2px,color:#0f172a
+
+    subgraph Startup["Khởi động Hệ thống (Main / WebMain)"]
+        LoadCSV["CsvFileCourseRepository.load()\\nCsvFileStudentRepository.load()\\n(dùng Student.rehydrate -> không tăng counter)"]
+        LoadMeta["MetadataStore.load()\\nđọc student.totalProfilesCreated\\nvà student.nextSequence"]
+        Sync["StudentService.synchronizeCountersOnStartup()\\n1. initNextSequence(meta)\\n2. syncWithExistingId(tất cả HV hiện có)\\n3. totalProfilesCreated = max(meta, repo.count())"]
+    end
+
+    subgraph Runtime["Bộ nhớ RAM (O(1) Lookup)"]
+        MapCourse["LinkedHashMap String, Course\\n(tối đa 200 khóa)"]
+        MapStudent["LinkedHashMap String, Student\\n(hỗ trợ 10.000+ HV)"]
+        Counters["Student.totalProfilesCreated (static)\\nStudentIdGenerator.nextSequence\\nHV0001..HV9999 -> HV10000+"]
+    end
+
+    subgraph AtomicWrite["Cơ chế Ghi An toàn Chống Hỏng File"]
+        Temp["1. Ghi UTF-8 BOM ra *.tmp"]
+        Swap["2. Files.move(.tmp -> target)\\nATOMIC_MOVE + REPLACE_EXISTING"]
+        AppendLog["3. FileAuditLogger.logBatch()\\nSynchronized APPEND UTF-8"]
+    end
+
+    subgraph Disk["Tệp Bền vững trên Ổ đĩa"]
+        F1["data/courses.csv (11 cột)"]
+        F2["data/students.csv (6 cột)"]
+        F3["data/metadata.properties"]
+        F4["logs/audit.log"]
+    end
+
+    F1 --> LoadCSV
+    F2 --> LoadCSV
+    F3 --> LoadMeta
+    LoadCSV --> MapCourse
+    LoadCSV --> MapStudent
+    LoadCSV --> Sync
+    LoadMeta --> Sync
+    Sync --> Counters
+    MapCourse --> Temp
+    MapStudent --> Temp
+    Counters --> Temp
+    Temp --> Swap
+    Swap --> F1
+    Swap --> F2
+    Swap --> F3
+    AppendLog --> F4
+
+    RuleBox["Quy tắc Bất biến Bộ đếm:\\n- Tạo mới thủ công: +1 active, +1 totalProfilesCreated\\n- Import batch N dòng hợp lệ: +N active, +N totalProfilesCreated\\n- Sửa / Tải lại / Dòng lỗi: KHÔNG đổi totalProfilesCreated\\n- Xóa học viên: -1 active, GIỮ NGUYÊN totalProfilesCreated"]
+    Counters -.-> RuleBox
+
+    class MapCourse,MapStudent,Counters mem
+    class LoadCSV,LoadMeta,Sync,Temp,Swap,AppendLog op
+    class F1,F2,F3,F4 disk
+    class RuleBox rule`
+    };
+
+    const zoomLevels = { arch: 1, class: 1, import: 1, seq: 1, storage: 1 };
+    const rendered = {};
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function applyZoom(key) {
+      const stage = document.getElementById("stage-" + key);
+      const badge = document.getElementById("zoom-" + key);
+      if (stage) stage.style.transform = `scale(${zoomLevels[key]})`;
+      if (badge) badge.textContent = Math.round(zoomLevels[key] * 100) + "%";
+    }
+
+    async function renderDiagram(key) {
+      if (rendered[key] || !DIAGRAMS[key]) return;
+      const stage = document.getElementById("stage-" + key);
+      if (typeof mermaid === "undefined") {
+        document.getElementById("offline-warning").style.display = "block";
+        stage.innerHTML = `<pre style="padding:16px;background:#f8fafc;border-radius:8px;overflow:auto;font-size:12.5px;">${DIAGRAMS[key].replace(/</g, "&lt;")}</pre>`;
+        rendered[key] = true;
+        return;
+      }
+      try {
+        const { svg } = await mermaid.render("svg-" + key, DIAGRAMS[key]);
+        stage.innerHTML = svg;
+        rendered[key] = true;
+      } catch (err) {
+        stage.innerHTML = `<p style="color:#dc2626;font-weight:600">Lỗi render Mermaid: ${err.message}</p>`;
+      }
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + tab));
+        if (DIAGRAMS[tab]) renderDiagram(tab);
+      });
+    });
+
+    document.querySelectorAll("[data-zoom-in]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const k = b.dataset.zoomIn;
+        zoomLevels[k] = Math.min(2.2, +(zoomLevels[k] + 0.15).toFixed(2));
+        applyZoom(k);
+      });
+    });
+    document.querySelectorAll("[data-zoom-out]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const k = b.dataset.zoomOut;
+        zoomLevels[k] = Math.max(0.45, +(zoomLevels[k] - 0.15).toFixed(2));
+        applyZoom(k);
+      });
+    });
+    document.querySelectorAll("[data-zoom-reset]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const k = b.dataset.zoomReset;
+        zoomLevels[k] = 1;
+        applyZoom(k);
+      });
+    });
+
+    document.querySelectorAll("[data-copy]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const k = b.dataset.copy;
+        try {
+          await navigator.clipboard.writeText(DIAGRAMS[k]);
+          showToast("Đã copy mã Mermaid vào clipboard!");
+        } catch {
+          showToast("Không thể copy tự động; hãy xem trong docs/architecture.md");
+        }
+      });
+    });
+
+    document.querySelectorAll("[data-download]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const k = b.dataset.download;
+        const svg = document.querySelector("#stage-" + k + " svg");
+        if (!svg) {
+          showToast("Sơ đồ chưa render SVG.");
+          return;
+        }
+        const blob = new Blob([svg.outerHTML], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `lingo-${k}-diagram.svg`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Đã tải xuống lingo-${k}-diagram.svg`);
+      });
+    });
+
+    if (typeof mermaid !== "undefined") {
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: "base",
+        securityLevel: "loose",
+        flowchart: { useMaxWidth: false, htmlLabels: true, curve: "basis" },
+        sequence: { useMaxWidth: false, mirrorActors: false },
+        themeVariables: {
+          fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif",
+          primaryColor: "#eff6ff",
+          primaryTextColor: "#0f172a",
+          primaryBorderColor: "#2563eb",
+          lineColor: "#475569",
+          secondaryColor: "#ecfdf5",
+          tertiaryColor: "#fffbeb"
+        }
+      });
+    }
+    renderDiagram("arch");
+  </script>
+</body>
+</html>

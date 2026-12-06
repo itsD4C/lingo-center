@@ -1,0 +1,12 @@
+﻿MaHocVien,HoTen,NamSinh,SoDienThoai,DoiTuong,GhiChu
+HV0001,Nguyen Van An,2002,0912345678,Sinh vien,Muc tieu IELTS 6.5
+HV0002,Tran Thi Binh,1995,0387654321,Nguoi di lam,Hoc lop toi
+HV0005,Le Minh Chau,2015,0771234567,Thieu nhi,
+HV0010,Pham Gia Huy,1999,0569876543,Sinh vien,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+HV0001,Trung ID HV0001,2001,0988776655,Sinh vien,Bi trung ma
+SV0001,Sai dinh dang ma SV,2001,0988776655,Sinh vien,Khong bat dau bang HV
+HV0020,Sai dau so SDT 01,2001,0123456789,Sinh vien,SDT khong hop le
+HV0021,SDT chua chu cai,2001,09123abc99,Sinh vien,SDT chua ky tu la
+HV0022,Nam sinh tuong lai,2027,0988776655,Thieu nhi,Tuoi khong hop le
+HV0023,Ghi chu vuot 200 ky tu,2000,0988776655,Nguoi di lam,bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+HV0024,Doi tuong khong hop le,2000,0988776655,Khach vang lai,Sai doi tuong

@@ -1,0 +1,51 @@
+# === Java Build Outputs ===
+out/
+bin/
+build/
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+hs_err_pid*
+replay_pid*
+
+# === Runtime Data & Audit Logs (generated at runtime) ===
+data/
+logs/
+*.log
+*.tmp
+
+# === IDE & Editor Settings ===
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+*.code-workspace
+
+# === OS & Temporary Files ===
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*.bak
+*.orig
+*~
+
+# === Archives ===
+*.zip
+
+# === Environment & Secrets ===
+.env
+.env.*
+*.pem
+*.key
+*credentials*.json
+*secret*
