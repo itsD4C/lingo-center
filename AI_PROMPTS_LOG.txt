@@ -1,0 +1,142 @@
+================================================================================
+BÁO CÁO NHẬT KÝ SỬ DỤNG AI (AI PROMPT LOG)
+Dự án: Hệ thống Quản lý Trung tâm Ngoại ngữ Lingo (Lab OOP)
+================================================================================
+- Người thực hiện : Đặng Thành Được
+- Ngày thực hiện  : 06/12/2026
+- Công nghệ       : Pure Java (JDK 8+, 0 thư viện ngoài) + Vanilla Web SPA + CLI
+- Repository      : https://github.com/itsD4C/lingo-center
+- Kiểm thử cuối   : LingoTestSuite (9 PASSED, 0 FAILED)
+                    WebApiTestSuite (6 PASSED, 0 FAILED)
+================================================================================
+
+Mục đích tài liệu:
+Ghi lại có chọn lọc các câu lệnh (prompts) kỹ thuật cốt lõi đã sử dụng để
+hỗ trợ phân tích kiến trúc, nâng cấp tính năng OOP, thiết kế lại bộ sơ đồ
+kỹ thuật và kiểm thử dự án Lingo. Các trao đổi vận hành/hỏi đáp phụ (cài đặt
+Git, nén file, xác nhận bước) đã được lược bỏ để đảm bảo tính súc tích.
+
+--------------------------------------------------------------------------------
+PROMPT 1 — Kiểm tra, dọn dẹp dự án & thiết kế lại bộ sơ đồ kiến trúc từ code
+--------------------------------------------------------------------------------
+[Mục tiêu]
+Rà soát toàn bộ mã nguồn dự án Lingo, loại bỏ file rác/diagram lỗi thời,
+chuẩn bị cấu trúc chuẩn GitHub và vẽ lại bộ sơ đồ phản ánh 100% code thực tế.
+
+[Nội dung Prompt]
+"Đóng vai Senior Software Architect & DevOps Engineer, hãy rà soát toàn bộ mã
+nguồn dự án Lingo và thực hiện theo 3 giai đoạn:
+1. Kiểm tra & dọn dẹp: Quét toàn bộ cấu trúc thư mục và đọc codebase để nắm
+   tech stack, kiến trúc và toàn bộ tính năng hiện có; loại bỏ file tạm,
+   build artifacts, diagram cũ lỗi thời; kiểm tra rò rỉ thông tin nhạy cảm
+   (.env, API key, credentials); lưu trữ tài liệu đặc tả cũ vào docs/requirements/
+   và tạo file .gitignore chuẩn Java.
+2. Thiết kế lại bộ sơ đồ từ code thực tế: Vẽ lại bộ sơ đồ hoàn chỉnh, chính
+   xác 100% với mã nguồn (System Architecture DAG, OOP Class Diagram, Import
+   Excel/CSV Flow, Web SPA & REST API Sequence Diagram, Crash-Safe Persistence
+   Lifecycle) bằng Mermaid trong README.md, docs/architecture.md và file xem
+   trực quan docs/diagrams.html hỗ trợ xuất SVG.
+3. Kiểm thử & báo cáo: Biên dịch và chạy lại toàn bộ test suite trước khi
+   commit/push lên GitHub."
+
+[Kết quả đạt được]
+- Đã dọn bỏ build artifacts, file rác và 4 file diagram GĐ1 lỗi thời; tạo
+  .gitignore chuẩn và lưu đặc tả gốc tại docs/requirements/.
+- Đã xuất bản bộ 5 sơ đồ kỹ thuật chuẩn hóa tại docs/architecture.md,
+  docs/diagrams.html và README.md.
+
+--------------------------------------------------------------------------------
+PROMPT 2 — Chuẩn hóa Level theo từng ngôn ngữ & bổ sung xóa toàn bộ Audit Log
+--------------------------------------------------------------------------------
+[Mục tiêu]
+Thay thế việc nhập tay số nguyên cho trình độ khóa học bằng danh sách chọn
+chuẩn hóa theo từng ngôn ngữ, đồng thời bổ sung tính năng dọn dẹp nhật ký
+audit.log để tránh phình dung lượng máy chủ.
+
+[Nội dung Prompt]
+"Hãy nâng cấp 2 tính năng sau đồng bộ cả Backend, Web UI, Console CLI và Test:
+1. Thay ô nhập số trình độ (Level) bằng danh sách lựa chọn phụ thuộc theo ngôn
+   ngữ của khóa học theo chuẩn quốc tế:
+   - Tiếng Anh: 1..6 (A1 -> C2)
+   - Tiếng Nhật: 1..5 (N5 -> N1)
+   - Tiếng Hàn: 1..6 (TOPIK 1 -> TOPIK 6)
+   Đảm bảo backend validate chặt theo từng ngôn ngữ và vẫn tương thích khi
+   import file Excel/CSV bằng số hoặc mã trình độ.
+2. Bổ sung chức năng 'Xóa toàn bộ log' (API DELETE /api/logs, nút thao tác có
+   hộp thoại xác nhận trên Web UI và tùy chọn trên Console CLI) để giải phóng
+   dung lượng file logs/audit.log khi chạy lâu dài."
+
+[Kết quả đạt được]
+- Cập nhật Language.java, Course.java, CourseImporter.java, InputHelper.java,
+  CourseMenu.java, AuditLogger.java, FileAuditLogger.java, ConsoleApp.java,
+  LingoApiHandler.java, web/index.html và web/app.js.
+- Bổ sung unit test & integration test vào LingoTestSuite và WebApiTestSuite.
+
+--------------------------------------------------------------------------------
+PROMPT 3 — Đánh giá thiết kế OOP cho quan hệ Nhiều–Nhiều (Khóa học <-> Học viên)
+--------------------------------------------------------------------------------
+[Mục tiêu]
+Tham vấn phương án thiết kế hướng đối tượng (OOP) phù hợp với đặc tả của
+giảng viên (Giai đoạn 1 & Giai đoạn 2) trước khi mở rộng tính năng ghi danh.
+
+[Nội dung Prompt]
+"Dựa trên đặc tả yêu cầu của giảng viên trong GiaiDoan1.md và GiaiDoan2.md,
+hãy đánh giá xem hệ thống hiện tại có cần thiết phải bổ sung chức năng liên
+kết danh sách học viên trong từng khóa học và danh sách các khóa học mà mỗi
+học viên đang theo học (quan hệ Nhiều–Nhiều) hay không, đồng thời đề xuất
+phương án thiết kế OOP tối ưu để không phá vỡ cấu trúc tách biệt ban đầu."
+
+[Kết quả đạt được]
+- Đề xuất áp dụng mẫu Association Class (lớp trung gian Enrollment) lưu riêng
+  tại data/enrollments.csv qua CsvFileEnrollmentRepository và EnrollmentService,
+  giữ Course và Student độc lập hoàn toàn (không tạo phụ thuộc vòng 2 chiều).
+
+--------------------------------------------------------------------------------
+PROMPT 4 — Triển khai mô-đun Ghi danh N–M, tạo khóa học 2 bước & cập nhật Web/CLI
+--------------------------------------------------------------------------------
+[Mục tiêu]
+Hiện thực hóa hoàn chỉnh mô-đun Enrollment theo thiết kế Association Class
+trên toàn bộ hệ thống.
+
+[Nội dung Prompt]
+"Hãy triển khai hoàn chỉnh mô-đun Ghi danh Nhiều–Nhiều theo mô hình
+Association Class (Enrollment) với các yêu cầu cụ thể sau:
+1. Tách lớp thực thể Enrollment, CsvFileEnrollmentRepository (data/enrollments.csv)
+   và EnrollmentService (kiểm tra trùng ghi danh, giới hạn sĩ số maxStudents,
+   phát hiện trùng lịch học cùng thứ/giao khung giờ, tự dọn ghi danh khi xóa
+   khóa/học viên và ghi audit log).
+2. Quy trình thêm khóa học mới gồm 2 bước bắt buộc: sau khi nhập thông tin và
+   lịch khóa học phải chọn tối thiểu 1 học viên để mở lớp (hỗ trợ tạo nhanh
+   học viên mới ngay tại bước 2 nếu hệ thống chưa có dữ liệu).
+3. Trang Khóa học hiển thị sĩ số thực tế (enrolled/max) và hộp thoại quản lý
+   học viên trong lớp (tìm kiếm, thêm học viên vào khóa, gỡ học viên).
+4. Trang Học viên hiển thị cột các khóa đang học và hộp thoại xem chi tiết,
+   đăng ký thêm hoặc hủy đăng ký khóa học.
+5. Bổ sung đầy đủ test tự động, cập nhật bộ sơ đồ kiến trúc và README."
+
+[Kết quả đạt được]
+- Bổ sung Enrollment.java, CsvFileEnrollmentRepository.java, EnrollmentService.java.
+- Tích hợp đầy đủ vào Main.java, WebMain.java, LingoWebServer.java,
+  LingoApiHandler.java (18 REST APIs), CourseMenu.java, StudentMenu.java và
+  giao diện Web SPA (index.html, styles.css, app.js).
+- Chạy kiểm thử: LingoTestSuite đạt 9/9 PASS, WebApiTestSuite đạt 6/6 PASS.
+- Cập nhật đồng bộ docs/architecture.md, docs/diagrams.html và README.md.
+
+--------------------------------------------------------------------------------
+PROMPT 5 — Tổng hợp báo cáo nhật ký Prompt phục vụ nộp bài
+--------------------------------------------------------------------------------
+[Mục tiêu]
+Tổng hợp các prompt kỹ thuật đã sử dụng thành văn bản rõ rang để nộp kèm mã nguồn cho giảng viên theo đúng quy định môn học.
+
+[Nội dung Prompt]
+"Hãy tổng hợp lại các prompt quan trọng đã sử dụng trong quá trình phát triển
+và hoàn thiện dự án Lingo thành một file văn bản (.txt) trình bày rõ ràng,
+súc tích và chuyên nghiệp (lược bỏ các câu hỏi đáp ngắn mang tính thao tác),
+gắn kèm mục tiêu và kết quả kiểm chứng tương ứng để nộp báo cáo cho giảng viên."
+
+[Kết quả đạt được]
+- Tạo và chuẩn hóa file báo cáo AI_PROMPTS_LOG.txt sẵn sàng nộp kèm mã nguồn.
+
+================================================================================
+HẾT BÁO CÁO
+================================================================================
