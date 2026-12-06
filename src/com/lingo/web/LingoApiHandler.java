@@ -1,6 +1,7 @@
 package com.lingo.web;
 
 import com.lingo.config.CenterPolicy;
+import com.lingo.exception.EntityNotFoundException;
 import com.lingo.exception.ValidationException;
 import com.lingo.importer.CourseImporter;
 import com.lingo.importer.ImportError;
@@ -9,10 +10,12 @@ import com.lingo.importer.StudentImporter;
 import com.lingo.logging.AuditLogger;
 import com.lingo.model.Course;
 import com.lingo.model.CourseSchedule;
+import com.lingo.model.Enrollment;
 import com.lingo.model.Language;
 import com.lingo.model.Student;
 import com.lingo.model.TargetAudience;
 import com.lingo.service.CourseService;
+import com.lingo.service.EnrollmentService;
 import com.lingo.service.StudentService;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
@@ -53,6 +56,7 @@ public class LingoApiHandler implements HttpHandler {
 
     private final CourseService courseService;
     private final StudentService studentService;
+    private final EnrollmentService enrollmentService;
     private final CourseImporter courseImporter;
     private final StudentImporter studentImporter;
     private final AuditLogger auditLogger;
@@ -61,12 +65,14 @@ public class LingoApiHandler implements HttpHandler {
     public LingoApiHandler(
             CourseService courseService,
             StudentService studentService,
+            EnrollmentService enrollmentService,
             CourseImporter courseImporter,
             StudentImporter studentImporter,
             AuditLogger auditLogger,
             Path sampleDir) {
         this.courseService = courseService;
         this.studentService = studentService;
+        this.enrollmentService = enrollmentService;
         this.courseImporter = courseImporter;
         this.studentImporter = studentImporter;
         this.auditLogger = auditLogger;
@@ -91,6 +97,8 @@ public class LingoApiHandler implements HttpHandler {
                 handleListCourses(exchange, query);
             } else if ("/api/courses".equals(path) && "POST".equals(method)) {
                 handleCreateCourse(exchange);
+            } else if (path.startsWith("/api/courses/") && path.contains("/students")) {
+                handleCourseStudentsRoute(exchange, method, path);
             } else if (path.startsWith("/api/courses/") && "PUT".equals(method)) {
                 String code = extractTailSegment(path, "/api/courses/");
                 handleUpdateCourse(exchange, code);
@@ -101,6 +109,9 @@ public class LingoApiHandler implements HttpHandler {
                 handleListStudents(exchange, query);
             } else if ("/api/students".equals(path) && "POST".equals(method)) {
                 handleCreateStudent(exchange);
+            } else if (path.startsWith("/api/students/") && path.endsWith("/courses") && "GET".equals(method)) {
+                String id = extractMiddleSegment(path, "/api/students/", "/courses");
+                handleGetStudentCourses(exchange, id);
             } else if (path.startsWith("/api/students/") && "PUT".equals(method)) {
                 String id = extractTailSegment(path, "/api/students/");
                 handleUpdateStudent(exchange, id);
@@ -183,6 +194,7 @@ public class LingoApiHandler implements HttpHandler {
         res.put("maxTotalCourses", policy.getMaxTotalCourses());
         res.put("activeStudentsCount", studentService.countActiveStudents());
         res.put("totalProfilesCreated", studentService.getTotalProfilesCreated());
+        res.put("totalEnrollments", enrollmentService.countAllEnrollments());
         res.put("totalTrainingHours", Math.round(totalHours * 100.0) / 100.0);
         res.put("byLanguage", byLanguage);
         res.put("byAudience", byAudience);
@@ -217,9 +229,11 @@ public class LingoApiHandler implements HttpHandler {
             filtered.sort(comparator);
         }
 
+        Map<String, Integer> enrolledCounts = enrollmentService.countByCourseMap();
         List<Map<String, Object>> items = new ArrayList<>(filtered.size());
         for (Course course : filtered) {
-            items.add(courseToMap(course));
+            int enrolledCount = enrolledCounts.getOrDefault(course.getCourseCode(), 0);
+            items.add(courseToMap(course, enrolledCount));
         }
 
         Map<String, Object> res = new LinkedHashMap<>();
@@ -253,8 +267,15 @@ public class LingoApiHandler implements HttpHandler {
                 code, name, language, level, totalSessions,
                 minutesPerSession, tuitionFee, maxStudents, schedule, policy
         );
-        courseService.addCourse(course);
-        HttpUtils.sendJson(exchange, 201, courseToMap(course));
+        int enrolledCount = 0;
+        if (body.containsKey("initialStudentIds")) {
+            List<String> initialStudentIds = extractStringList(body.get("initialStudentIds"), "Danh sach hoc vien ban dau");
+            List<Enrollment> createdEnrollments = enrollmentService.createCourseWithInitialStudents(course, initialStudentIds);
+            enrolledCount = createdEnrollments.size();
+        } else {
+            courseService.addCourse(course);
+        }
+        HttpUtils.sendJson(exchange, 201, courseToMap(course, enrolledCount));
     }
 
     private void handleUpdateCourse(HttpExchange exchange, String rawCode) throws IOException {
@@ -279,10 +300,12 @@ public class LingoApiHandler implements HttpHandler {
                 rawCode, name, language, level, totalSessions,
                 minutesPerSession, tuitionFee, maxStudents, schedule
         );
-        HttpUtils.sendJson(exchange, 200, courseToMap(updated));
+        int enrolledCount = enrollmentService.countStudentsInCourse(updated.getCourseCode());
+        HttpUtils.sendJson(exchange, 200, courseToMap(updated, enrolledCount));
     }
 
     private void handleDeleteCourse(HttpExchange exchange, String rawCode) throws IOException {
+        enrollmentService.removeAllByCourse(rawCode);
         courseService.deleteCourse(rawCode);
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("deleted", true);
@@ -310,9 +333,12 @@ public class LingoApiHandler implements HttpHandler {
         int fromIndex = (safePage - 1) * size;
         int toIndex = Math.min(fromIndex + size, totalFiltered);
 
+        Map<String, List<Course>> coursesByStudent = enrollmentService.coursesByStudentMap();
         List<Map<String, Object>> items = new ArrayList<>(Math.max(0, toIndex - fromIndex));
         for (int i = fromIndex; i < toIndex; i++) {
-            items.add(studentToMap(filtered.get(i)));
+            Student s = filtered.get(i);
+            List<Course> enrolled = coursesByStudent.getOrDefault(s.getStudentId(), Collections.emptyList());
+            items.add(studentToMap(s, enrolled));
         }
 
         Map<String, Object> res = new LinkedHashMap<>();
@@ -359,6 +385,7 @@ public class LingoApiHandler implements HttpHandler {
     }
 
     private void handleDeleteStudent(HttpExchange exchange, String rawId) throws IOException {
+        enrollmentService.removeAllByStudent(rawId);
         studentService.deleteStudent(rawId);
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("deleted", true);
@@ -366,6 +393,153 @@ public class LingoApiHandler implements HttpHandler {
         res.put("activeCount", studentService.countActiveStudents());
         res.put("totalProfilesCreated", studentService.getTotalProfilesCreated());
         HttpUtils.sendJson(exchange, 200, res);
+    }
+
+    private void handleCourseStudentsRoute(HttpExchange exchange, String method, String path) throws IOException {
+        String tail = path.substring("/api/courses/".length());
+        int studentsIdx = tail.indexOf("/students");
+        if (studentsIdx <= 0) {
+            sendNotFound(exchange, method, path);
+            return;
+        }
+        String courseCode = HttpUtils.urlDecode(tail.substring(0, studentsIdx));
+        String rest = tail.substring(studentsIdx + "/students".length());
+
+        if (rest.isEmpty() && "GET".equals(method)) {
+            handleGetCourseStudents(exchange, courseCode);
+        } else if (rest.isEmpty() && "POST".equals(method)) {
+            handleAddCourseStudents(exchange, courseCode);
+        } else if (rest.startsWith("/") && rest.length() > 1 && "DELETE".equals(method)) {
+            String studentId = HttpUtils.urlDecode(rest.substring(1));
+            handleRemoveCourseStudent(exchange, courseCode, studentId);
+        } else {
+            sendNotFound(exchange, method, path);
+        }
+    }
+
+    private void handleGetCourseStudents(HttpExchange exchange, String rawCode) throws IOException {
+        Course course = courseService.findByCode(rawCode)
+                .orElseThrow(() -> new EntityNotFoundException("Khong tim thay khoa hoc co ma: " + rawCode));
+        List<Enrollment> enrollments = enrollmentService.findEnrollmentsByCourse(course.getCourseCode());
+        Map<String, String> enrolledAtMap = new LinkedHashMap<>();
+        for (Enrollment e : enrollments) {
+            enrolledAtMap.put(e.getStudentId(), e.formatEnrolledAt());
+        }
+
+        List<Student> students = enrollmentService.findStudentsInCourse(course.getCourseCode());
+        List<Map<String, Object>> items = new ArrayList<>(students.size());
+        for (Student s : students) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("studentId", s.getStudentId());
+            row.put("fullName", s.getFullName());
+            row.put("birthYear", s.getBirthYear());
+            row.put("phoneNumber", s.getPhoneNumber());
+            row.put("audience", s.getAudience().name());
+            row.put("audienceDisplay", s.getAudience().getDisplayName());
+            row.put("enrolledAt", enrolledAtMap.getOrDefault(s.getStudentId(), ""));
+            items.add(row);
+        }
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("courseCode", course.getCourseCode());
+        res.put("courseName", course.getCourseName());
+        res.put("languageDisplay", course.getLanguage().getDisplayName());
+        res.put("levelCode", course.getLevelCode());
+        res.put("maxStudents", course.getMaxStudents());
+        res.put("enrolledCount", students.size());
+        res.put("scheduleSummary", course.getSchedule().formatSummary(course.getMinutesPerSession()));
+        res.put("items", items);
+        HttpUtils.sendJson(exchange, 200, res);
+    }
+
+    private void handleAddCourseStudents(HttpExchange exchange, String rawCode) throws IOException {
+        Map<String, Object> body = JsonCodec.parseObject(HttpUtils.readUtf8Body(exchange, MAX_JSON_BYTES));
+        List<Enrollment> added;
+        if (body.containsKey("studentIds")) {
+            List<String> ids = extractStringList(body.get("studentIds"), "Danh sach ma hoc vien");
+            added = enrollmentService.enrollBatch(rawCode, ids);
+        } else {
+            String studentId = JsonCodec.reqString(body, "studentId", "Ma hoc vien");
+            added = Collections.singletonList(enrollmentService.enroll(rawCode, studentId));
+        }
+
+        String normCode = rawCode.trim().toUpperCase(Locale.ROOT);
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("enrolled", added.size());
+        res.put("courseCode", normCode);
+        res.put("enrolledCount", enrollmentService.countStudentsInCourse(normCode));
+        HttpUtils.sendJson(exchange, 201, res);
+    }
+
+    private void handleRemoveCourseStudent(HttpExchange exchange, String rawCode, String rawStudentId) throws IOException {
+        enrollmentService.unenroll(rawCode, rawStudentId);
+        String normCode = rawCode.trim().toUpperCase(Locale.ROOT);
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("unenrolled", true);
+        res.put("courseCode", normCode);
+        res.put("studentId", rawStudentId.trim().toUpperCase(Locale.ROOT));
+        res.put("enrolledCount", enrollmentService.countStudentsInCourse(normCode));
+        HttpUtils.sendJson(exchange, 200, res);
+    }
+
+    private void handleGetStudentCourses(HttpExchange exchange, String rawId) throws IOException {
+        Student student = studentService.findById(rawId)
+                .orElseThrow(() -> new EntityNotFoundException("Khong tim thay hoc vien co ma: " + rawId));
+        List<Enrollment> enrollments = enrollmentService.findEnrollmentsByStudent(student.getStudentId());
+        Map<String, String> enrolledAtMap = new LinkedHashMap<>();
+        for (Enrollment e : enrollments) {
+            enrolledAtMap.put(e.getCourseCode(), e.formatEnrolledAt());
+        }
+
+        List<Course> courses = enrollmentService.findCoursesOfStudent(student.getStudentId());
+        List<Map<String, Object>> items = new ArrayList<>(courses.size());
+        for (Course c : courses) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("courseCode", c.getCourseCode());
+            row.put("courseName", c.getCourseName());
+            row.put("languageDisplay", c.getLanguage().getDisplayName());
+            row.put("level", c.getLevel());
+            row.put("levelCode", c.getLevelCode());
+            row.put("scheduleSummary", c.getSchedule().formatSummary(c.getMinutesPerSession()));
+            row.put("enrolledAt", enrolledAtMap.getOrDefault(c.getCourseCode(), ""));
+            items.add(row);
+        }
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("studentId", student.getStudentId());
+        res.put("fullName", student.getFullName());
+        res.put("enrolledCount", courses.size());
+        res.put("items", items);
+        HttpUtils.sendJson(exchange, 200, res);
+    }
+
+    private static void sendNotFound(HttpExchange exchange, String method, String path) throws IOException {
+        Map<String, Object> notFound = new LinkedHashMap<>();
+        notFound.put("error", "Khong tim thay API endpoint: " + method + " " + path);
+        notFound.put("status", 404);
+        HttpUtils.sendJson(exchange, 404, notFound);
+    }
+
+    private static String extractMiddleSegment(String path, String prefix, String suffix) {
+        String middle = path.substring(prefix.length(), path.length() - suffix.length());
+        return HttpUtils.urlDecode(middle);
+    }
+
+    private static List<String> extractStringList(Object raw, String label) {
+        if (!(raw instanceof List<?>)) {
+            throw new ValidationException(label + " phai la mot mang JSON.");
+        }
+        List<?> rawList = (List<?>) raw;
+        List<String> result = new ArrayList<>(rawList.size());
+        for (Object item : rawList) {
+            if (item != null) {
+                String text = String.valueOf(item).trim();
+                if (!text.isEmpty()) {
+                    result.add(text);
+                }
+            }
+        }
+        return result;
     }
 
     private void handleImport(HttpExchange exchange, Map<String, String> query, boolean isCourseImport)
@@ -529,7 +703,7 @@ public class LingoApiHandler implements HttpHandler {
         }
     }
 
-    private static Map<String, Object> courseToMap(Course c) {
+    private static Map<String, Object> courseToMap(Course c, int enrolledCount) {
         CourseSchedule s = c.getSchedule();
         List<String> dayCodes = new ArrayList<>();
         for (DayOfWeek day : s.getStudyDays()) {
@@ -548,6 +722,7 @@ public class LingoApiHandler implements HttpHandler {
         map.put("totalHours", Math.round(c.getTotalHours() * 100.0) / 100.0);
         map.put("tuitionFee", c.getTuitionFee());
         map.put("maxStudents", c.getMaxStudents());
+        map.put("enrolledCount", enrolledCount);
         map.put("studyDays", s.formatStudyDays());
         map.put("studyDayCodes", dayCodes);
         map.put("startDate", s.formatStartDate());
@@ -558,6 +733,10 @@ public class LingoApiHandler implements HttpHandler {
     }
 
     private static Map<String, Object> studentToMap(Student s) {
+        return studentToMap(s, Collections.emptyList());
+    }
+
+    private static Map<String, Object> studentToMap(Student s, List<Course> enrolledCourses) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("studentId", s.getStudentId());
         map.put("fullName", s.getFullName());
@@ -566,6 +745,18 @@ public class LingoApiHandler implements HttpHandler {
         map.put("audience", s.getAudience().name());
         map.put("audienceDisplay", s.getAudience().getDisplayName());
         map.put("note", s.getNote());
+        List<Map<String, Object>> courseBadges = new ArrayList<>(enrolledCourses.size());
+        for (Course c : enrolledCourses) {
+            Map<String, Object> cMap = new LinkedHashMap<>();
+            cMap.put("courseCode", c.getCourseCode());
+            cMap.put("courseName", c.getCourseName());
+            cMap.put("languageDisplay", c.getLanguage().getDisplayName());
+            cMap.put("levelCode", c.getLevelCode());
+            cMap.put("scheduleSummary", c.getSchedule().formatSummary(c.getMinutesPerSession()));
+            courseBadges.add(cMap);
+        }
+        map.put("enrolledCount", courseBadges.size());
+        map.put("enrolledCourses", courseBadges);
         return map;
     }
 

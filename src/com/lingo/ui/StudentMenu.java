@@ -1,22 +1,33 @@
 package com.lingo.ui;
 
 import com.lingo.exception.LingoException;
+import com.lingo.model.Course;
 import com.lingo.model.Student;
 import com.lingo.model.TargetAudience;
+import com.lingo.service.CourseService;
+import com.lingo.service.EnrollmentService;
 import com.lingo.service.StudentService;
 
 import java.util.Comparator;
 import java.util.List;
 
 /**
- * Interactive console menu for managing students and viewing cumulative profile statistics.
+ * Interactive console menu for managing students, cumulative profile statistics, and course enrollments.
  */
 public class StudentMenu {
     private final StudentService studentService;
+    private final CourseService courseService;
+    private final EnrollmentService enrollmentService;
     private final InputHelper input;
 
-    public StudentMenu(StudentService studentService, InputHelper input) {
+    public StudentMenu(
+            StudentService studentService,
+            CourseService courseService,
+            EnrollmentService enrollmentService,
+            InputHelper input) {
         this.studentService = studentService;
+        this.courseService = courseService;
+        this.enrollmentService = enrollmentService;
         this.input = input;
     }
 
@@ -30,6 +41,7 @@ public class StudentMenu {
             System.out.println("4. Sap xep danh sach hoc vien");
             System.out.println("5. Sua thong tin hoc vien");
             System.out.println("6. Xoa hoc vien");
+            System.out.println("7. Xem cac khoa dang hoc & Dang ky them khoa");
             System.out.println("0. Quay lai menu chinh");
 
             String choice = input.readLine("Chon chuc nang: ");
@@ -52,6 +64,9 @@ public class StudentMenu {
                         break;
                     case "6":
                         deleteStudent();
+                        break;
+                    case "7":
+                        manageStudentCourses();
                         break;
                     case "0":
                         return;
@@ -153,11 +168,64 @@ public class StudentMenu {
                 .orElseThrow(() -> new LingoException("Khong tim thay hoc vien co ma: " + id));
         ConsoleTablePrinter.printStudentDetail(existing);
         if (input.confirm("Ban chac chan muon xoa hoc vien nay?")) {
+            int removedEnrollments = enrollmentService.removeAllByStudent(existing.getStudentId());
             studentService.deleteStudent(existing.getStudentId());
             System.out.println("  [+] Da xoa hoc vien " + existing.getStudentId()
-                    + ". Tong ho so da tao van la: " + studentService.getTotalProfilesCreated());
+                    + (removedEnrollments > 0 ? " (va huy " + removedEnrollments + " luot ghi danh)." : ".")
+                    + " Tong ho so da tao van la: " + studentService.getTotalProfilesCreated());
         } else {
             System.out.println("  [-] Da huy thao tac xoa.");
+        }
+    }
+
+    private void manageStudentCourses() {
+        String id = input.readRequiredString("Nhap ma hoc vien can xem khoa hoc (VD HV0001): ");
+        Student student = studentService.findById(id)
+                .orElseThrow(() -> new LingoException("Khong tim thay hoc vien co ma: " + id));
+
+        while (true) {
+            List<Course> courses = enrollmentService.findCoursesOfStudent(student.getStudentId());
+            System.out.println("\n--- HOC VIEN " + student.getStudentId() + ": " + student.getFullName()
+                    + " (Dang hoc " + courses.size() + " khoa) ---");
+            if (courses.isEmpty()) {
+                System.out.println("  (Hoc vien chua dang ky khoa hoc nao)");
+            } else {
+                for (Course c : courses) {
+                    System.out.println("  - " + c.getCourseCode() + " | " + c.getCourseName()
+                            + " (" + c.getLanguage().getDisplayName() + " " + c.getLevelCode() + ")"
+                            + " | Lich: " + c.getSchedule().formatSummary(c.getMinutesPerSession()));
+                }
+            }
+            System.out.println("1. Dang ky them khoa hoc cho hoc vien");
+            System.out.println("2. Huy dang ky mot khoa hoc");
+            System.out.println("0. Quay lai");
+
+            String opt = input.readLine("Chon: ");
+            try {
+                if ("1".equals(opt)) {
+                    List<Course> allCourses = courseService.findAll();
+                    for (Course c : allCourses) {
+                        int count = enrollmentService.countStudentsInCourse(c.getCourseCode());
+                        System.out.println("    * " + c.getCourseCode() + " | " + c.getCourseName()
+                                + " (" + count + "/" + c.getMaxStudents() + " HV) | "
+                                + c.getSchedule().formatSummary(c.getMinutesPerSession()));
+                    }
+                    String code = input.readRequiredString("Nhap ma khoa hoc muon dang ky: ");
+                    enrollmentService.enroll(code, student.getStudentId());
+                    System.out.println("  [+] Da dang ky thanh cong khoa " + code.toUpperCase()
+                            + " cho hoc vien " + student.getStudentId());
+                } else if ("2".equals(opt)) {
+                    String code = input.readRequiredString("Nhap ma khoa hoc muon huy: ");
+                    enrollmentService.unenroll(code, student.getStudentId());
+                    System.out.println("  [+] Da huy dang ky khoa " + code.toUpperCase());
+                } else if ("0".equals(opt)) {
+                    return;
+                } else {
+                    System.out.println("  [!] Lua chon khong hop le.");
+                }
+            } catch (LingoException ex) {
+                System.out.println("  [LOI] " + ex.getMessage());
+            }
         }
     }
 }

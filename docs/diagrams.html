@@ -351,11 +351,11 @@
       <div>
         <div class="badge">Architecture &amp; OOP Blueprint • Pure JDK 8+ &amp; Web SPA</div>
         <h1>Hệ thống Quản lý Trung tâm Ngoại ngữ Lingo</h1>
-        <p>Bộ sơ đồ thiết kế lại 100% từ source code thực tế (39 file Java • 9 packages • 14 REST APIs • 2 Automated Test Suites)</p>
+        <p>Bộ sơ đồ thiết kế lại 100% từ source code thực tế (54 file Java • 9 packages • 18 REST APIs • 2 Automated Test Suites)</p>
       </div>
       <div class="stats-row">
-        <div class="stat-pill"><strong>39</strong><span>Java Classes</span></div>
-        <div class="stat-pill"><strong>14</strong><span>REST APIs</span></div>
+        <div class="stat-pill"><strong>54</strong><span>Java Files</span></div>
+        <div class="stat-pill"><strong>18</strong><span>REST APIs</span></div>
         <div class="stat-pill"><strong>200</strong><span>Max Courses</span></div>
         <div class="stat-pill"><strong>10,000+</strong><span>Students Scale</span></div>
       </div>
@@ -369,7 +369,7 @@
       <button class="tab-btn" data-tab="import">3. Luồng Import Excel / CSV</button>
       <button class="tab-btn" data-tab="seq">4. Sequence Web SPA &amp; REST API</button>
       <button class="tab-btn" data-tab="storage">5. Lưu trữ Atomic &amp; Bộ đếm HV</button>
-      <button class="tab-btn" data-tab="api">6. Danh mục 14 REST APIs</button>
+      <button class="tab-btn" data-tab="api">6. Danh mục 18 REST APIs</button>
     </div>
 
     <div id="offline-warning" class="fallback-note">
@@ -484,7 +484,7 @@
     <section id="panel-api" class="panel">
       <div class="panel-toolbar">
         <div class="panel-title">
-          <h2>6. Bảng Tra cứu 14 REST API Endpoints &amp; Quy định CenterPolicy</h2>
+          <h2>6. Bảng Tra cứu 18 REST API Endpoints &amp; Quy định CenterPolicy</h2>
           <p>Trích xuất trực tiếp từ <code>LingoApiHandler.java</code> và <code>CenterPolicy.java</code>.</p>
         </div>
       </div>
@@ -502,10 +502,14 @@
           <tbody>
             <tr><td><span class="method m-get">GET</span></td><td><code>/api/overview</code></td><td>KPI tổng quan, phân bố Ngôn ngữ &amp; Đối tượng, CenterPolicy &amp; <code>levelsByLanguage</code></td><td>—</td><td><code>200</code></td></tr>
             <tr><td><span class="method m-get">GET</span></td><td><code>/api/courses</code></td><td>Danh sách khóa học (tìm không dấu, lọc, sắp xếp)</td><td><code>q</code>, <code>lang</code>, <code>level</code>, <code>sort</code></td><td><code>200</code>, <code>400</code></td></tr>
-            <tr><td><span class="method m-post">POST</span></td><td><code>/api/courses</code></td><td>Thêm khóa học mới kèm lịch học <code>CourseSchedule</code></td><td>JSON 11 trường</td><td><code>201</code>, <code>400</code>, <code>409</code></td></tr>
+            <tr><td><span class="method m-post">POST</span></td><td><code>/api/courses</code></td><td>Thêm khóa học mới kèm <code>CourseSchedule</code> &amp; <code>initialStudentIds</code> (≥ 1 HV)</td><td>JSON 11 trường + <code>initialStudentIds[]</code></td><td><code>201</code>, <code>400</code>, <code>409</code></td></tr>
             <tr><td><span class="method m-put">PUT</span></td><td><code>/api/courses/{code}</code></td><td>Cập nhật nguyên tử + ghi log <code>BEFORE / AFTER</code></td><td>JSON 10 trường</td><td><code>200</code>, <code>400</code>, <code>404</code></td></tr>
-            <tr><td><span class="method m-del">DELETE</span></td><td><code>/api/courses/{code}</code></td><td>Xóa khóa học + ghi log <code>DELETE</code></td><td>—</td><td><code>200</code>, <code>404</code></td></tr>
-            <tr><td><span class="method m-get">GET</span></td><td><code>/api/students</code></td><td>Danh sách học viên <strong>phân trang phía server</strong></td><td><code>q</code>, <code>audience</code>, <code>sort</code>, <code>page</code>, <code>size</code> (1..200)</td><td><code>200</code>, <code>400</code></td></tr>
+            <tr><td><span class="method m-del">DELETE</span></td><td><code>/api/courses/{code}</code></td><td>Xóa khóa học + dọn ghi danh liên quan + ghi log <code>DELETE</code></td><td>—</td><td><code>200</code>, <code>404</code></td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td><code>/api/courses/{code}/students</code></td><td>Danh sách học viên đang theo học khóa <code>{code}</code></td><td>—</td><td><code>200</code>, <code>404</code></td></tr>
+            <tr><td><span class="method m-post">POST</span></td><td><code>/api/courses/{code}/students</code></td><td>Ghi danh học viên vào khóa (check sĩ số &amp; trùng lịch)</td><td><code>{"studentId"}</code> / <code>{"studentIds"}</code></td><td><code>201</code>, <code>400</code>, <code>404</code>, <code>409</code></td></tr>
+            <tr><td><span class="method m-del">DELETE</span></td><td><code>/api/courses/{code}/students/{id}</code></td><td>Gỡ học viên khỏi khóa học + ghi log <code>UNENROLL</code></td><td>—</td><td><code>200</code>, <code>404</code></td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td><code>/api/students</code></td><td>Danh sách học viên <strong>phân trang phía server</strong> + khóa đang học</td><td><code>q</code>, <code>audience</code>, <code>sort</code>, <code>page</code>, <code>size</code> (1..200)</td><td><code>200</code>, <code>400</code></td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td><code>/api/students/{id}/courses</code></td><td>Danh sách các khóa học mà học viên <code>{id}</code> đang theo học</td><td>—</td><td><code>200</code>, <code>404</code></td></tr>
             <tr><td><span class="method m-post">POST</span></td><td><code>/api/students</code></td><td>Thêm học viên thủ công (tự sinh mã <code>HVxxxx</code>)</td><td>JSON 5 trường</td><td><code>201</code>, <code>400</code></td></tr>
             <tr><td><span class="method m-put">PUT</span></td><td><code>/api/students/{id}</code></td><td>Cập nhật nguyên tử + ghi log <code>BEFORE / AFTER</code></td><td>JSON 5 trường</td><td><code>200</code>, <code>400</code>, <code>404</code></td></tr>
             <tr><td><span class="method m-del">DELETE</span></td><td><code>/api/students/{id}</code></td><td>Xóa học viên (giữ nguyên <code>totalProfilesCreated</code>)</td><td>—</td><td><code>200</code>, <code>404</code></td></tr>
@@ -548,7 +552,7 @@
         subgraph WebPkg["com.lingo.web"]
             WebServer["LingoWebServer\\nHttpServer 127.0.0.1 + SingleThreadExecutor"]
             StaticH["StaticFileHandler\\nChặn Path Traversal '..'"]
-            ApiH["LingoApiHandler\\n14 REST API /api/*"]
+            ApiH["LingoApiHandler\\n18 REST API /api/*"]
             WebUtil["JsonCodec + HttpUtils\\nJSON Parser + HTTP 400/404/409/500"]
         end
         subgraph UiPkg["com.lingo.ui"]
@@ -562,6 +566,7 @@
         subgraph ServicePkg["com.lingo.service"]
             CourseSvc["CourseService\\nCRUD, Search, Sort, Capacity <= 200"]
             StudentSvc["StudentService\\nAuto-ID HVxxxx, Counter Sync, CRUD, Search"]
+            EnrollSvc["EnrollmentService\\nGhi danh N-M, MaxStudents, Trung lich, Cascade"]
         end
         subgraph ImportPkg["com.lingo.importer"]
             Importers["AbstractTabularImporter\\nCourseImporter | StudentImporter"]
@@ -570,18 +575,18 @@
     end
 
     subgraph Core["5. Lõi Miền, Chính sách & Ngoại lệ"]
-        ModelPkg["com.lingo.model\\nCourse | CourseSchedule | Student | StudentIdGenerator\\nLanguage | TargetAudience | Identifiable | TextSupport"]
+        ModelPkg["com.lingo.model\\nCourse | CourseSchedule | Student | Enrollment\\nStudentIdGenerator | Language | TargetAudience | Identifiable"]
         ConfigPkg["com.lingo.config\\nCenterPolicy (Immutable Rules)"]
         ExPkg["com.lingo.exception\\nLingoException -> Validation | DuplicateId\\nCapacityExceeded | EntityNotFound | Storage"]
     end
 
     subgraph Infra["6. Lưu trữ & Nhật ký (Persistence & Audit)"]
-        RepoPkg["com.lingo.repository\\nRepository | AbstractCsvRepository | CsvCodec\\nCsvFileCourseRepository | CsvFileStudentRepository | MetadataStore"]
+        RepoPkg["com.lingo.repository\\nRepository | AbstractCsvRepository | CsvCodec\\nCsvFileCourseRepository | CsvFileStudentRepository\\nCsvFileEnrollmentRepository | MetadataStore"]
         LogPkg["com.lingo.logging\\nAuditLogger | FileAuditLogger | AuditEntry"]
     end
 
     subgraph Files["7. Tệp Dữ liệu Cục bộ (Local File Storage)"]
-        DataFiles["data/courses.csv\\ndata/students.csv\\ndata/metadata.properties"]
+        DataFiles["data/courses.csv\\ndata/students.csv\\ndata/enrollments.csv\\ndata/metadata.properties"]
         LogFile["logs/audit.log\\nAppend-only UTF-8"]
         SampleFiles["sample-data/\\ncourses_sample & students_sample (.xlsx/.csv)"]
     end
@@ -597,22 +602,29 @@
     Menus --> CliUtil
     ApiH --> CourseSvc
     ApiH --> StudentSvc
+    ApiH --> EnrollSvc
     ApiH --> Importers
     ApiH --> LogPkg
     ApiH -.->|"GET /api/samples/*"| SampleFiles
     Menus --> CourseSvc
     Menus --> StudentSvc
+    Menus --> EnrollSvc
     Menus --> Importers
     ConsoleApp --> LogPkg
     Importers --> Readers
     Importers --> CourseSvc
     Importers --> StudentSvc
+    EnrollSvc --> CourseSvc
+    EnrollSvc --> StudentSvc
+    EnrollSvc --> RepoPkg
+    EnrollSvc --> LogPkg
     CourseSvc --> RepoPkg
     StudentSvc --> RepoPkg
     CourseSvc --> LogPkg
     StudentSvc --> LogPkg
     CourseSvc --> ModelPkg
     StudentSvc --> ModelPkg
+    EnrollSvc --> ModelPkg
     RepoPkg --> ModelPkg
     ModelPkg --> ConfigPkg
     ModelPkg --> ExPkg
@@ -624,7 +636,7 @@
     class Browser,Terminal client
     class WebMain,CliMain entry
     class WebServer,StaticH,ApiH,WebUtil,ConsoleApp,Menus,CliUtil ui
-    class CourseSvc,StudentSvc service
+    class CourseSvc,StudentSvc,EnrollSvc service
     class Importers,Readers importer
     class ModelPkg,ConfigPkg,ExPkg domain
     class RepoPkg,LogPkg,DataFiles,LogFile,SampleFiles storage`,
@@ -738,6 +750,25 @@
 
     class CsvFileCourseRepository
     class CsvFileStudentRepository
+    class CsvFileEnrollmentRepository
+
+    class Enrollment {
+        -final String enrollmentId
+        -final String courseCode
+        -final String studentId
+        -final LocalDateTime enrolledAt
+        +buildId(String, String)$ String
+        +formatEnrolledAt() String
+    }
+
+    class EnrollmentService {
+        +enroll(String, String) Enrollment
+        +enrollBatch(String, List~String~) List~Enrollment~
+        +createCourseWithInitialStudents(Course, List~String~) List~Enrollment~
+        +unenroll(String, String) void
+        +findStudentsInCourse(String) List~Student~
+        +findCoursesOfStudent(String) List~Course~
+    }
 
     class MetadataStore {
         -Path metadataFile
@@ -776,6 +807,7 @@
 
     Identifiable <|.. Course
     Identifiable <|.. Student
+    Identifiable <|.. Enrollment
     Course *-- "1" CourseSchedule : schedule
     Course --> Language
     Student --> TargetAudience
@@ -786,6 +818,7 @@
     Repository <|.. AbstractCsvRepository
     AbstractCsvRepository <|-- CsvFileCourseRepository
     AbstractCsvRepository <|-- CsvFileStudentRepository
+    AbstractCsvRepository <|-- CsvFileEnrollmentRepository
     AuditLogger <|.. FileAuditLogger
 
     CourseService --> Repository
@@ -795,7 +828,14 @@
     StudentService --> StudentIdGenerator
     StudentService --> MetadataStore
     StudentService --> AuditLogger
-    StudentService --> CenterPolicy`,
+    StudentService --> CenterPolicy
+    EnrollmentService --> Repository
+    EnrollmentService --> CourseService
+    EnrollmentService --> StudentService
+    EnrollmentService --> AuditLogger
+    EnrollmentService ..> Enrollment
+    Course "1" .. "*" Enrollment : courseCode
+    Student "1" .. "*" Enrollment : studentId`,
 
       import: `flowchart TD
     classDef input fill:#eff6ff,stroke:#2563eb,stroke-width:2px,color:#0f172a
@@ -891,7 +931,7 @@
     classDef rule fill:#fffbeb,stroke:#d97706,stroke-width:2px,color:#0f172a
 
     subgraph Startup["Khởi động Hệ thống (Main / WebMain)"]
-        LoadCSV["CsvFileCourseRepository.load()\\nCsvFileStudentRepository.load()\\n(dùng Student.rehydrate -> không tăng counter)"]
+        LoadCSV["CsvFileCourseRepository.load()\\nCsvFileStudentRepository.load()\\nCsvFileEnrollmentRepository.load()\\n(dùng Student.rehydrate -> không tăng counter)"]
         LoadMeta["MetadataStore.load()\\nđọc student.totalProfilesCreated\\nvà student.nextSequence"]
         Sync["StudentService.synchronizeCountersOnStartup()\\n1. initNextSequence(meta)\\n2. syncWithExistingId(tất cả HV hiện có)\\n3. totalProfilesCreated = max(meta, repo.count())"]
     end
@@ -899,6 +939,7 @@
     subgraph Runtime["Bộ nhớ RAM (O(1) Lookup)"]
         MapCourse["LinkedHashMap String, Course\\n(tối đa 200 khóa)"]
         MapStudent["LinkedHashMap String, Student\\n(hỗ trợ 10.000+ HV)"]
+        MapEnroll["LinkedHashMap String, Enrollment\\n(khóa COURSE::STUDENT)"]
         Counters["Student.totalProfilesCreated (static)\\nStudentIdGenerator.nextSequence\\nHV0001..HV9999 -> HV10000+"]
     end
 
@@ -911,33 +952,38 @@
     subgraph Disk["Tệp Bền vững trên Ổ đĩa"]
         F1["data/courses.csv (11 cột)"]
         F2["data/students.csv (6 cột)"]
-        F3["data/metadata.properties"]
-        F4["logs/audit.log"]
+        F3["data/enrollments.csv (4 cột)"]
+        F4["data/metadata.properties"]
+        F5["logs/audit.log"]
     end
 
     F1 --> LoadCSV
     F2 --> LoadCSV
-    F3 --> LoadMeta
+    F3 --> LoadCSV
+    F4 --> LoadMeta
     LoadCSV --> MapCourse
     LoadCSV --> MapStudent
+    LoadCSV --> MapEnroll
     LoadCSV --> Sync
     LoadMeta --> Sync
     Sync --> Counters
     MapCourse --> Temp
     MapStudent --> Temp
+    MapEnroll --> Temp
     Counters --> Temp
     Temp --> Swap
     Swap --> F1
     Swap --> F2
     Swap --> F3
-    AppendLog --> F4
+    Swap --> F4
+    AppendLog --> F5
 
     RuleBox["Quy tắc Bất biến Bộ đếm:\\n- Tạo mới thủ công: +1 active, +1 totalProfilesCreated\\n- Import batch N dòng hợp lệ: +N active, +N totalProfilesCreated\\n- Sửa / Tải lại / Dòng lỗi: KHÔNG đổi totalProfilesCreated\\n- Xóa học viên: -1 active, GIỮ NGUYÊN totalProfilesCreated"]
     Counters -.-> RuleBox
 
-    class MapCourse,MapStudent,Counters mem
+    class MapCourse,MapStudent,MapEnroll,Counters mem
     class LoadCSV,LoadMeta,Sync,Temp,Swap,AppendLog op
-    class F1,F2,F3,F4 disk
+    class F1,F2,F3,F4,F5 disk
     class RuleBox rule`
     };
 

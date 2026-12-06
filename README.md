@@ -19,6 +19,11 @@ Hệ thống Quản lý Trung tâm Ngoại ngữ **Lingo** xây dựng theo ki�
   - Validate SĐT Việt Nam 10 chữ số (`03/05/07/08/09`), năm sinh (`1920 .. năm hiện tại - 3`), đối tượng (`Người đi làm`, `Sinh viên`, `Thiếu nhi`), ghi chú tối đa `200` ký tự.
   - Phân biệt rõ **Học viên đang có** vs **Tổng hồ sơ đã tạo** (`totalProfilesCreated` bền vững qua restart nhờ `MetadataStore`, không giảm khi xóa, không tăng sai khi import lỗi/reload).
   - **Phân trang phía server** (`20/50/100` dòng/trang) & sắp xếp số tự nhiên (`Student.BY_ID_ASC`).
+- **Quản lý Ghi danh Nhiều–Nhiều (`Enrollment` — Association Class):**
+  - Tách riêng lớp trung gian `Enrollment` (`data/enrollments.csv`), giữ `Course` và `Student` độc lập không phụ thuộc vòng.
+  - **Tạo khóa học mới theo quy trình 2 bước (Web UI & CLI):** sau bước nhập thông tin/lịch khóa học, bắt buộc chọn **tối thiểu 1 học viên** (hỗ trợ tạo nhanh học viên ngay trong modal nếu hệ thống chưa có HV).
+  - **Trang Khóa học:** hiển thị sĩ số thực tế (`enrolled/max HV`) và nút **Học viên** để xem danh sách, thêm học viên mới hoặc gỡ học viên khỏi lớp.
+  - **Trang Học viên:** hiển thị trực tiếp các badge **Khóa học đang theo học** và nút **Khóa học** để xem chi tiết, đăng ký thêm khóa hoặc hủy đăng ký (tự động chặn đăng ký trùng, quá sĩ số `maxStudents`, hoặc **trùng lịch học** cùng Thứ & giao khung giờ).
 - **Import Excel (`.xlsx`) & CSV (`.csv`) không cần thư viện ngoài:**
   - `XlsxFileReader` đọc trực tiếp OOXML bằng `ZipFile` + XML DOM chống XXE (hỗ trợ `sharedStrings`, `inlineStr`, serial ngày/giờ Excel).
   - Bỏ qua dòng lỗi mà không dừng tiến trình, xuất báo cáo chi tiết từng dòng (`ImportReport`).
@@ -37,13 +42,13 @@ flowchart LR
     classDef imp fill:#fffbeb,stroke:#d97706,stroke-width:2px,color:#0f172a
     classDef store fill:#f1f5f9,stroke:#475569,stroke-width:2px,color:#0f172a
 
-    Web["Web SPA + LingoWebServer\n(WebMain :8080 | 14 REST APIs)"]
+    Web["Web SPA + LingoWebServer\n(WebMain :8080 | 18 REST APIs)"]
     Cli["Console CLI\n(Main | Course/Student/Import Menu)"]
 
-    Svc["Service Layer\nCourseService | StudentService"]
+    Svc["Service Layer\nCourseService | StudentService | EnrollmentService"]
     Imp["Importer Pipeline\nCourseImporter | StudentImporter\nXlsxFileReader | CsvFileReader"]
-    Domain["Domain & Policy\nCourse | CourseSchedule | Student\nStudentIdGenerator | CenterPolicy"]
-    Storage["Atomic CSV + Metadata + Audit Log\ndata/courses.csv | data/students.csv\ndata/metadata.properties | logs/audit.log"]
+    Domain["Domain & Policy\nCourse | CourseSchedule | Student | Enrollment\nStudentIdGenerator | CenterPolicy"]
+    Storage["Atomic CSV + Metadata + Audit Log\ndata/courses.csv | data/students.csv | data/enrollments.csv\ndata/metadata.properties | logs/audit.log"]
 
     Web --> Svc
     Web --> Imp
@@ -74,16 +79,16 @@ flowchart LR
 │   ├── WebMain.java              # Entry point Web Admin Server (:8080 / :8081)
 │   ├── config/                   # CenterPolicy (quy định nghiệp vụ bất biến)
 │   ├── exception/                # Hệ thống ngoại lệ LingoException (5 lớp con)
-│   ├── model/                    # Course, CourseSchedule, Student, StudentIdGenerator, Enums...
+│   ├── model/                    # Course, CourseSchedule, Student, Enrollment, Enums...
 │   ├── logging/                  # AuditLogger, FileAuditLogger, AuditEntry
 │   ├── repository/               # Repository, AbstractCsvRepository, CsvCodec, MetadataStore
-│   ├── service/                  # CourseService, StudentService
+│   ├── service/                  # CourseService, StudentService, EnrollmentService
 │   ├── importer/                 # AbstractTabularImporter, XlsxFileReader, CsvFileReader...
 │   ├── ui/                       # ConsoleApp, CourseMenu, StudentMenu, ImportMenu...
 │   └── web/                      # LingoWebServer, LingoApiHandler, StaticFileHandler, JsonCodec...
 ├── web/                          # Giao diện Web SPA (index.html, styles.css, app.js)
 ├── sample-data/                  # SampleDataGenerator.java + 4 file mẫu (.xlsx/.csv)
-├── test/com/lingo/               # LingoTestSuite.java (8 nhóm) & WebApiTestSuite.java (5 nhóm)
+├── test/com/lingo/               # LingoTestSuite.java (9 nhóm) & WebApiTestSuite.java (6 nhóm)
 ├── docs/
 │   ├── architecture.md           # Bộ 5 sơ đồ Mermaid & đặc tả API đầy đủ
 │   ├── diagrams.html             # Trình xem sơ đồ tương tác (zoom + tải SVG)

@@ -19,9 +19,11 @@ import com.lingo.model.Student;
 import com.lingo.model.StudentIdGenerator;
 import com.lingo.model.TargetAudience;
 import com.lingo.repository.CsvFileCourseRepository;
+import com.lingo.repository.CsvFileEnrollmentRepository;
 import com.lingo.repository.CsvFileStudentRepository;
 import com.lingo.repository.MetadataStore;
 import com.lingo.service.CourseService;
+import com.lingo.service.EnrollmentService;
 import com.lingo.service.StudentService;
 
 import java.io.IOException;
@@ -63,6 +65,8 @@ public class LingoTestSuite {
                     () -> testXlsxExcelSerialDateAndTime(tempRoot.resolve("t7")));
             runTest("8. 10,000-Student Batch Import Performance & Reload (< 5s)",
                     () -> testTenThousandStudentImportPerformance(tempRoot.resolve("t8")));
+            runTest("9. Many-to-Many Enrollment (Create Course >=1 Student, Capacity, Conflict, Cascade Delete)",
+                    () -> testManyToManyEnrollment(tempRoot.resolve("t9")));
         } finally {
             deleteRecursively(tempRoot);
         }
@@ -417,6 +421,78 @@ public class LingoTestSuite {
         Student next = reloaded.createStudentManually("Hoc Vien Moi", 2001, "0912345678", TargetAudience.WORKING_ADULT, "");
         assertEquals("HV10001", next.getStudentId(), "Next manual ID after HV10000 is HV10001");
         System.out.println("    [Perf] 10,000-student batch import + persist took " + elapsedMs + " ms.");
+    }
+
+    private static void testManyToManyEnrollment(Path dir) {
+        FileAuditLogger logger = new FileAuditLogger(dir.resolve("logs/audit.log"));
+        CourseService courseSvc = new CourseService(
+                new CsvFileCourseRepository(dir.resolve("data/courses.csv"), POLICY), POLICY, logger
+        );
+        StudentService studentSvc = new StudentService(
+                new CsvFileStudentRepository(dir.resolve("data/students.csv"), POLICY),
+                new StudentIdGenerator(),
+                new MetadataStore(dir.resolve("data/metadata.properties")),
+                POLICY,
+                logger
+        );
+        EnrollmentService enrollSvc = new EnrollmentService(
+                new CsvFileEnrollmentRepository(dir.resolve("data/enrollments.csv"), POLICY),
+                courseSvc,
+                studentSvc,
+                logger
+        );
+
+        Student s1 = studentSvc.createStudentManually("Nguyen Van An", 2002, "0912345678", TargetAudience.UNIVERSITY_STUDENT, "");
+        Student s2 = studentSvc.createStudentManually("Tran Thi Binh", 1998, "0387654321", TargetAudience.WORKING_ADULT, "");
+
+        CourseSchedule schedMorning = CourseSchedule.of("T2, T4", "15/05/2026", "08:00", POLICY);
+        CourseSchedule schedEvening = CourseSchedule.of("T3, T5", "16/05/2026", "18:30", POLICY);
+        CourseSchedule schedOverlap = CourseSchedule.of("T2, T6", "18/05/2026", "09:00", POLICY);
+
+        Course en101 = new Course("EN101", "English A1", Language.ENGLISH, 1, 20, 90, 3_000_000L, 1, schedMorning, POLICY);
+        assertThrows(ValidationException.class,
+                () -> enrollSvc.createCourseWithInitialStudents(en101, new ArrayList<>()),
+                "Create course without initial students must fail");
+        assertTrue(!courseSvc.existsByCode("EN101"), "Rejected initial enrollment leaves no orphan course");
+
+        enrollSvc.createCourseWithInitialStudents(en101, Arrays.asList(s1.getStudentId()));
+        assertEquals(1, enrollSvc.countStudentsInCourse("EN101"), "EN101 has 1 student");
+
+        // Capacity exceeded (maxStudents = 1)
+        assertThrows(CapacityExceededException.class,
+                () -> enrollSvc.enroll("EN101", s2.getStudentId()),
+                "Exceeding course maxStudents rejected");
+
+        // Duplicate enrollment rejected
+        assertThrows(DuplicateIdException.class,
+                () -> enrollSvc.enroll("EN101", s1.getStudentId()),
+                "Duplicate enrollment rejected");
+
+        // Non-overlapping course -> student enrolls in multiple courses (N-M)
+        Course jp201 = new Course("JP201", "Japanese N4", Language.JAPANESE, 2, 24, 90, 4_000_000L, 10, schedEvening, POLICY);
+        enrollSvc.createCourseWithInitialStudents(jp201, Arrays.asList(s1.getStudentId(), s2.getStudentId()));
+        assertEquals(2, enrollSvc.findCoursesOfStudent(s1.getStudentId()).size(), "s1 studies 2 courses");
+
+        // Overlapping schedule rejected (T2 08:00-09:30 overlaps T2 09:00-10:30)
+        Course kr101 = new Course("KR101", "Korean TOPIK 1", Language.KOREAN, 1, 20, 90, 3_500_000L, 10, schedOverlap, POLICY);
+        courseSvc.addCourse(kr101);
+        assertThrows(ValidationException.class,
+                () -> enrollSvc.enroll("KR101", s1.getStudentId()),
+                "Overlapping schedule rejected");
+
+        // Persistence reload from enrollments.csv
+        EnrollmentService reloadedEnrollSvc = new EnrollmentService(
+                new CsvFileEnrollmentRepository(dir.resolve("data/enrollments.csv"), POLICY),
+                courseSvc,
+                studentSvc,
+                logger
+        );
+        assertEquals(3, reloadedEnrollSvc.countAllEnrollments(), "Reloaded 3 enrollments");
+
+        // Cascade delete
+        int removed = reloadedEnrollSvc.removeAllByCourse("JP201");
+        assertEquals(2, removed, "Cascade remove by course removes 2 enrollments");
+        assertEquals(1, reloadedEnrollSvc.findCoursesOfStudent(s1.getStudentId()).size(), "s1 has 1 course left");
     }
 
     private static CourseService createCourseService(Path root) {

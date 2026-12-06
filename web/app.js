@@ -38,6 +38,13 @@
     levelsByLanguage: DEFAULT_LEVELS_BY_LANGUAGE,
     courses: [],
     editingCourseCode: null,
+    courseWizardStep: 1,
+    selectedInitialStudentIds: new Set(),
+    pickerStudents: [],
+    activeManageCourseCode: null,
+    courseEnrolledIds: new Set(),
+    activeManageStudentId: null,
+    studentEnrolledCourseCodes: new Set(),
     studentsPage: 1,
     studentsTotalPages: 1,
     studentsItems: [],
@@ -224,7 +231,11 @@
     }
 
     tbody.innerHTML = state.courses
-      .map((c) => `
+      .map((c) => {
+        const enrolled = Number(c.enrolledCount || 0);
+        const max = Number(c.maxStudents || 0);
+        const ratioClass = enrolled >= max ? "pill-warning" : (enrolled > 0 ? "pill-success" : "pill-neutral");
+        return `
         <tr>
           <td class="mono">${escapeHtml(c.courseCode)}</td>
           <td>${escapeHtml(c.courseName)}</td>
@@ -233,22 +244,91 @@
           <td>${escapeHtml(c.totalSessions)} × ${escapeHtml(c.minutesPerSession)}p</td>
           <td><strong>${escapeHtml(c.totalHours)} giờ</strong></td>
           <td>${escapeHtml(formatVnd(c.tuitionFee))}</td>
-          <td>${escapeHtml(c.maxStudents)} HV</td>
+          <td><span class="pill ${ratioClass}">${enrolled} / ${max} HV</span></td>
           <td>${escapeHtml(c.scheduleSummary)}</td>
           <td class="col-actions">
             <div class="action-group">
+              <button class="btn btn-sm btn-primary" data-manage-course-students="${escapeHtml(c.courseCode)}">Học viên</button>
               <button class="btn btn-sm btn-secondary" data-edit-course="${escapeHtml(c.courseCode)}">Sửa</button>
               <button class="btn btn-sm btn-danger" data-delete-course="${escapeHtml(c.courseCode)}">Xóa</button>
             </div>
           </td>
-        </tr>`)
+        </tr>`;
+      })
+      .join("");
+  }
+
+  function setCourseWizardStep(step) {
+    state.courseWizardStep = step;
+    const isEditing = Boolean(state.editingCourseCode);
+
+    $("#course-wizard-steps").classList.toggle("hidden", isEditing);
+    $("#course-step-1").classList.toggle("hidden", !isEditing && step !== 1);
+    $("#course-step-2").classList.toggle("hidden", isEditing || step !== 2);
+
+    $("#cw-step-ind-1").classList.toggle("active", step === 1);
+    $("#cw-step-ind-1").classList.toggle("done", step === 2);
+    $("#cw-step-ind-2").classList.toggle("active", step === 2);
+
+    $("#course-prev-btn").classList.toggle("hidden", isEditing || step !== 2);
+    $("#course-next-btn").classList.toggle("hidden", isEditing || step !== 1);
+    $("#course-submit-btn").classList.toggle("hidden", !isEditing && step !== 2);
+    $("#course-submit-btn").textContent = isEditing ? "Lưu thay đổi" : "Lưu khóa học & Ghi danh";
+
+    if (!isEditing && step === 2) {
+      updateWizardSelectionSummary();
+    }
+  }
+
+  function updateWizardSelectionSummary() {
+    const max = Number($("#cf-max-students").value) || 30;
+    const count = state.selectedInitialStudentIds.size;
+    $("#cf-selected-count-pill").textContent = `Đã chọn: ${count} / ${max}`;
+    const code = $("#cf-code").value.trim().toUpperCase();
+    const name = $("#cf-name").value.trim();
+    $("#cf-step2-summary").textContent =
+      `Khóa ${code || "mới"} (${name || "chưa đặt tên"}) — chọn tối thiểu 1 và tối đa ${max} học viên để mở lớp.`;
+  }
+
+  async function loadWizardStudentPicker() {
+    const q = $("#cf-student-search").value.trim();
+    const params = new URLSearchParams({ page: "1", size: "60", sort: "id_asc" });
+    if (q) params.set("q", q);
+    const data = await apiJson("/api/students?" + params.toString());
+    state.pickerStudents = data.items || [];
+    renderWizardStudentPicker();
+  }
+
+  function renderWizardStudentPicker() {
+    const container = $("#cf-student-list");
+    if (state.pickerStudents.length === 0) {
+      container.innerHTML = `<div class="muted" style="padding:14px;text-align:center">Không có học viên nào khớp. Hãy bấm "+ Tạo nhanh HV mới" bên trên để thêm ngay.</div>`;
+      return;
+    }
+    container.innerHTML = state.pickerStudents
+      .map((s) => {
+        const checked = state.selectedInitialStudentIds.has(s.studentId) ? "checked" : "";
+        return `
+          <label class="student-picker-row">
+            <span class="student-picker-left">
+              <input type="checkbox" data-pick-initial-student="${escapeHtml(s.studentId)}" ${checked}>
+              <span class="mono">${escapeHtml(s.studentId)}</span>
+              <strong>${escapeHtml(s.fullName)}</strong>
+              <span class="muted">${escapeHtml(s.phoneNumber)}</span>
+            </span>
+            <span class="pill pill-neutral">${escapeHtml(s.audienceDisplay)}</span>
+          </label>`;
+      })
       .join("");
   }
 
   function openCourseModal(course = null) {
     state.editingCourseCode = course ? course.courseCode : null;
+    state.selectedInitialStudentIds = new Set();
     $("#course-form-error").classList.add("hidden");
-    $("#course-modal-title").textContent = course ? `Chỉnh sửa khóa học ${course.courseCode}` : "Thêm khóa học mới";
+    $("#cf-quick-student-box").classList.add("hidden");
+    $("#cf-student-search").value = "";
+    $("#course-modal-title").textContent = course ? `Chỉnh sửa khóa học ${course.courseCode}` : "Thêm khóa học mới (2 bước)";
 
     const codeInput = $("#cf-code");
     codeInput.value = course ? course.courseCode : "";
@@ -272,6 +352,7 @@
     $("#cf-time").value = course ? course.startTime : "18:30";
 
     updateCoursePreview();
+    setCourseWizardStep(1);
     $("#course-modal").classList.remove("hidden");
   }
 
@@ -354,19 +435,48 @@
         });
         showToast(`Đã cập nhật khóa học ${state.editingCourseCode} (đã ghi audit log).`);
       } else {
+        if (state.courseWizardStep === 1) {
+          await goToCourseStep2();
+          return;
+        }
+        const selectedIds = Array.from(state.selectedInitialStudentIds);
+        if (selectedIds.length === 0) {
+          throw new Error("Vui lòng chọn ít nhất 1 học viên để mở lớp cho khóa học mới.");
+        }
+        payload.initialStudentIds = selectedIds;
         const created = await apiJson("/api/courses", {
           method: "POST",
           body: JSON.stringify(payload)
         });
-        showToast(`Đã thêm khóa học ${created.courseCode}.`);
+        showToast(`Đã thêm khóa học ${created.courseCode} với ${created.enrolledCount} học viên.`);
       }
       $("#course-modal").classList.add("hidden");
       await loadOverview();
       if (state.activeTab === "courses") await loadCourses();
+      if (state.activeTab === "students") await loadStudents();
     } catch (err) {
       errBox.textContent = err.message;
       errBox.classList.remove("hidden");
     }
+  }
+
+  async function goToCourseStep2() {
+    const errBox = $("#course-form-error");
+    errBox.classList.add("hidden");
+    const code = $("#cf-code").value.trim();
+    const name = $("#cf-name").value.trim();
+    const maxStudents = Number($("#cf-max-students").value);
+    const days = $("#cf-days-text").value.trim();
+    const startDate = $("#cf-date").value.trim();
+    const startTime = $("#cf-time").value.trim();
+
+    if (!code || !name || !days || !startDate || !startTime || !Number.isFinite(maxStudents) || maxStudents < 1 || maxStudents > 30) {
+      errBox.textContent = "Vui lòng nhập đầy đủ thông tin khóa học (Mã khóa, Tên, Sĩ số 1–30, Lịch học) trước khi sang Bước 2.";
+      errBox.classList.remove("hidden");
+      return;
+    }
+    setCourseWizardStep(2);
+    await loadWizardStudentPicker();
   }
 
   // ---------------- Students ----------------
@@ -397,27 +507,157 @@
 
     const tbody = $("#students-tbody");
     if (state.studentsItems.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;padding:20px">Không tìm thấy học viên nào.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8" class="muted" style="text-align:center;padding:20px">Không tìm thấy học viên nào.</td></tr>`;
       return;
     }
 
     tbody.innerHTML = state.studentsItems
-      .map((s) => `
+      .map((s) => {
+        const enrolled = s.enrolledCourses || [];
+        const coursesHtml = enrolled.length === 0
+          ? `<span class="muted">Chưa đăng ký</span>`
+          : `<div class="course-badges">${enrolled.map((c) =>
+              `<span class="course-badge" title="${escapeHtml(c.courseName)} (${escapeHtml(c.scheduleSummary)})">${escapeHtml(c.courseCode)}</span>`
+            ).join("")}</div>`;
+        return `
         <tr>
           <td class="mono">${escapeHtml(s.studentId)}</td>
           <td>${escapeHtml(s.fullName)}</td>
           <td>${escapeHtml(s.birthYear)}</td>
           <td class="mono">${escapeHtml(s.phoneNumber)}</td>
           <td><span class="pill pill-neutral">${escapeHtml(s.audienceDisplay)}</span></td>
+          <td>${coursesHtml}</td>
           <td>${escapeHtml(s.note || "—")}</td>
           <td class="col-actions">
             <div class="action-group">
+              <button class="btn btn-sm btn-primary" data-manage-student-courses="${escapeHtml(s.studentId)}">Khóa học</button>
               <button class="btn btn-sm btn-secondary" data-edit-student="${escapeHtml(s.studentId)}">Sửa</button>
               <button class="btn btn-sm btn-danger" data-delete-student="${escapeHtml(s.studentId)}">Xóa</button>
             </div>
           </td>
-        </tr>`)
+        </tr>`;
+      })
       .join("");
+  }
+
+  // ---------------- Enrollment Modals ----------------
+  async function openCourseStudentsModal(courseCode) {
+    state.activeManageCourseCode = courseCode;
+    $("#cs-error").classList.add("hidden");
+    $("#cs-search").value = "";
+    $("#course-students-modal").classList.remove("hidden");
+    await refreshCourseStudentsModal();
+  }
+
+  async function refreshCourseStudentsModal() {
+    const code = state.activeManageCourseCode;
+    if (!code) return;
+    const data = await apiJson("/api/courses/" + encodeURIComponent(code) + "/students");
+    const items = data.items || [];
+    state.courseEnrolledIds = new Set(items.map((s) => s.studentId));
+
+    $("#cs-modal-title").textContent = `Học viên trong khóa ${data.courseCode} — ${data.courseName}`;
+    $("#cs-course-banner").textContent =
+      `${data.languageDisplay} (${data.levelCode}) | Sĩ số: ${data.enrolledCount} / ${data.maxStudents} HV | Lịch: ${data.scheduleSummary}`;
+    $("#cs-enrolled-count").textContent = data.enrolledCount;
+
+    const tbody = $("#cs-enrolled-tbody");
+    if (items.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" class="muted" style="text-align:center;padding:14px">Chưa có học viên nào trong khóa học này.</td></tr>`;
+    } else {
+      tbody.innerHTML = items
+        .map((s) => `
+          <tr>
+            <td class="mono">${escapeHtml(s.studentId)}</td>
+            <td>${escapeHtml(s.fullName)}</td>
+            <td class="mono">${escapeHtml(s.phoneNumber)}</td>
+            <td><span class="pill pill-neutral">${escapeHtml(s.audienceDisplay)}</span></td>
+            <td class="mono">${escapeHtml(s.enrolledAt)}</td>
+            <td class="col-actions">
+              <button type="button" class="btn btn-sm btn-danger" data-unenroll-from-course="${escapeHtml(s.studentId)}">Gỡ</button>
+            </td>
+          </tr>`)
+        .join("");
+    }
+    await loadCourseCandidateStudents();
+  }
+
+  async function loadCourseCandidateStudents() {
+    const q = $("#cs-search").value.trim();
+    const params = new URLSearchParams({ page: "1", size: "30", sort: "id_asc" });
+    if (q) params.set("q", q);
+    const data = await apiJson("/api/students?" + params.toString());
+    const candidates = (data.items || []).filter((s) => !state.courseEnrolledIds.has(s.studentId));
+    const list = $("#cs-candidates-list");
+    if (candidates.length === 0) {
+      list.innerHTML = `<div class="muted" style="padding:12px;text-align:center">Không còn học viên khả dụng khớp tìm kiếm.</div>`;
+      return;
+    }
+    list.innerHTML = candidates
+      .map((s) => `
+        <div class="student-picker-row">
+          <span class="student-picker-left">
+            <span class="mono">${escapeHtml(s.studentId)}</span>
+            <strong>${escapeHtml(s.fullName)}</strong>
+            <span class="muted">${escapeHtml(s.phoneNumber)} • ${escapeHtml(s.audienceDisplay)}</span>
+          </span>
+          <button type="button" class="btn btn-sm btn-primary" data-enroll-into-course="${escapeHtml(s.studentId)}">+ Thêm</button>
+        </div>`)
+      .join("");
+  }
+
+  async function openStudentCoursesModal(studentId) {
+    state.activeManageStudentId = studentId;
+    $("#sc-error").classList.add("hidden");
+    $("#student-courses-modal").classList.remove("hidden");
+    await refreshStudentCoursesModal();
+  }
+
+  async function refreshStudentCoursesModal() {
+    const sid = state.activeManageStudentId;
+    if (!sid) return;
+    const [studentData, coursesData] = await Promise.all([
+      apiJson("/api/students/" + encodeURIComponent(sid) + "/courses"),
+      apiJson("/api/courses")
+    ]);
+    const items = studentData.items || [];
+    state.studentEnrolledCourseCodes = new Set(items.map((c) => c.courseCode));
+
+    $("#sc-modal-title").textContent = `Các khóa học của ${studentData.studentId} — ${studentData.fullName}`;
+    $("#sc-student-banner").textContent = `Học viên đang theo học ${studentData.enrolledCount} khóa học tại trung tâm.`;
+    $("#sc-enrolled-count").textContent = studentData.enrolledCount;
+
+    const tbody = $("#sc-courses-tbody");
+    if (items.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" class="muted" style="text-align:center;padding:14px">Học viên chưa đăng ký khóa học nào.</td></tr>`;
+    } else {
+      tbody.innerHTML = items
+        .map((c) => `
+          <tr>
+            <td class="mono">${escapeHtml(c.courseCode)}</td>
+            <td>${escapeHtml(c.courseName)}</td>
+            <td>${escapeHtml(c.languageDisplay)} (${escapeHtml(c.levelCode)})</td>
+            <td>${escapeHtml(c.scheduleSummary)}</td>
+            <td class="mono">${escapeHtml(c.enrolledAt)}</td>
+            <td class="col-actions">
+              <button type="button" class="btn btn-sm btn-danger" data-unenroll-from-student="${escapeHtml(c.courseCode)}">Hủy ĐK</button>
+            </td>
+          </tr>`)
+        .join("");
+    }
+
+    const available = (coursesData.items || []).filter((c) => !state.studentEnrolledCourseCodes.has(c.courseCode));
+    const select = $("#sc-course-select");
+    const btn = $("#sc-enroll-btn");
+    if (available.length === 0) {
+      select.innerHTML = `<option value="">(Không còn khóa học khả dụng để đăng ký thêm)</option>`;
+      btn.disabled = true;
+    } else {
+      select.innerHTML = available
+        .map((c) => `<option value="${escapeHtml(c.courseCode)}">${escapeHtml(c.courseCode)} — ${escapeHtml(c.courseName)} (${c.enrolledCount}/${c.maxStudents} HV) | ${escapeHtml(c.scheduleSummary)}</option>`)
+        .join("");
+      btn.disabled = false;
+    }
   }
 
   function openStudentModal(student = null) {
@@ -611,6 +851,11 @@
 
     // Course table row actions
     $("#courses-tbody").addEventListener("click", (e) => {
+      const manageBtn = e.target.closest("[data-manage-course-students]");
+      if (manageBtn) {
+        openCourseStudentsModal(manageBtn.dataset.manageCourseStudents).catch((err) => showToast(err.message, "error"));
+        return;
+      }
       const editBtn = e.target.closest("[data-edit-course]");
       if (editBtn) {
         const course = state.courses.find((c) => c.courseCode === editBtn.dataset.editCourse);
@@ -620,7 +865,7 @@
       const delBtn = e.target.closest("[data-delete-course]");
       if (delBtn) {
         const code = delBtn.dataset.deleteCourse;
-        openConfirm(`Bạn chắc chắn muốn xóa khóa học "${code}"?`, async () => {
+        openConfirm(`Bạn chắc chắn muốn xóa khóa học "${code}"? (Các lượt ghi danh thuộc khóa cũng sẽ được dọn sạch)`, async () => {
           await apiJson("/api/courses/" + encodeURIComponent(code), { method: "DELETE" });
           showToast(`Đã xóa khóa học ${code}.`);
           await loadOverview();
@@ -629,7 +874,62 @@
       }
     });
 
-    // Course modal helpers
+    // Course modal helpers & 2-step wizard
+    $("#course-next-btn").addEventListener("click", () => {
+      goToCourseStep2().catch((err) => showToast(err.message, "error"));
+    });
+    $("#course-prev-btn").addEventListener("click", () => {
+      $("#course-form-error").classList.add("hidden");
+      setCourseWizardStep(1);
+    });
+    $("#cf-student-search").addEventListener("input", () => {
+      loadWizardStudentPicker().catch((err) => showToast(err.message, "error"));
+    });
+    $("#cf-student-list").addEventListener("change", (e) => {
+      const cb = e.target.closest("[data-pick-initial-student]");
+      if (!cb) return;
+      const sid = cb.dataset.pickInitialStudent;
+      if (cb.checked) {
+        state.selectedInitialStudentIds.add(sid);
+      } else {
+        state.selectedInitialStudentIds.delete(sid);
+      }
+      updateWizardSelectionSummary();
+    });
+    $("#cf-toggle-quick-student").addEventListener("click", () => {
+      $("#cf-quick-student-box").classList.toggle("hidden");
+    });
+    $("#qsf-cancel-btn").addEventListener("click", () => {
+      $("#cf-quick-student-box").classList.add("hidden");
+    });
+    $("#qsf-save-btn").addEventListener("click", async () => {
+      const errBox = $("#course-form-error");
+      errBox.classList.add("hidden");
+      try {
+        const created = await apiJson("/api/students", {
+          method: "POST",
+          body: JSON.stringify({
+            fullName: $("#qsf-name").value.trim(),
+            birthYear: $("#qsf-birthyear").value.trim(),
+            phoneNumber: $("#qsf-phone").value.trim(),
+            audience: $("#qsf-audience").value,
+            note: ""
+          })
+        });
+        const newId = created.student.studentId;
+        state.selectedInitialStudentIds.add(newId);
+        $("#qsf-name").value = "";
+        $("#qsf-phone").value = "";
+        $("#cf-quick-student-box").classList.add("hidden");
+        updateWizardSelectionSummary();
+        await loadWizardStudentPicker();
+        await loadOverview();
+        showToast(`Đã tạo nhanh học viên ${newId} và chọn sẵn vào khóa học.`);
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
+      }
+    });
     $("#cf-language").addEventListener("change", (e) => {
       populateCourseLevelSelect(e.target.value, $("#cf-level").value);
     });
@@ -674,6 +974,11 @@
     });
 
     $("#students-tbody").addEventListener("click", (e) => {
+      const coursesBtn = e.target.closest("[data-manage-student-courses]");
+      if (coursesBtn) {
+        openStudentCoursesModal(coursesBtn.dataset.manageStudentCourses).catch((err) => showToast(err.message, "error"));
+        return;
+      }
       const editBtn = e.target.closest("[data-edit-student]");
       if (editBtn) {
         const student = state.studentsItems.find((s) => s.studentId === editBtn.dataset.editStudent);
@@ -689,6 +994,94 @@
           await loadOverview();
           await loadStudents();
         });
+      }
+    });
+
+    // Course-Students Modal events
+    $("#cs-search").addEventListener("input", () => {
+      loadCourseCandidateStudents().catch((err) => showToast(err.message, "error"));
+    });
+    $("#cs-candidates-list").addEventListener("click", async (e) => {
+      const addBtn = e.target.closest("[data-enroll-into-course]");
+      if (!addBtn) return;
+      const sid = addBtn.dataset.enrollIntoCourse;
+      const code = state.activeManageCourseCode;
+      const errBox = $("#cs-error");
+      errBox.classList.add("hidden");
+      try {
+        await apiJson("/api/courses/" + encodeURIComponent(code) + "/students", {
+          method: "POST",
+          body: JSON.stringify({ studentId: sid })
+        });
+        showToast(`Đã thêm học viên ${sid} vào khóa ${code}.`);
+        await refreshCourseStudentsModal();
+        if (state.activeTab === "courses") await loadCourses();
+        if (state.activeTab === "students") await loadStudents();
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
+      }
+    });
+    $("#cs-enrolled-tbody").addEventListener("click", async (e) => {
+      const rmBtn = e.target.closest("[data-unenroll-from-course]");
+      if (!rmBtn) return;
+      const sid = rmBtn.dataset.unenrollFromCourse;
+      const code = state.activeManageCourseCode;
+      const errBox = $("#cs-error");
+      errBox.classList.add("hidden");
+      try {
+        await apiJson("/api/courses/" + encodeURIComponent(code) + "/students/" + encodeURIComponent(sid), {
+          method: "DELETE"
+        });
+        showToast(`Đã gỡ học viên ${sid} khỏi khóa ${code}.`);
+        await refreshCourseStudentsModal();
+        if (state.activeTab === "courses") await loadCourses();
+        if (state.activeTab === "students") await loadStudents();
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
+      }
+    });
+
+    // Student-Courses Modal events
+    $("#sc-enroll-btn").addEventListener("click", async () => {
+      const code = $("#sc-course-select").value;
+      const sid = state.activeManageStudentId;
+      if (!code || !sid) return;
+      const errBox = $("#sc-error");
+      errBox.classList.add("hidden");
+      try {
+        await apiJson("/api/courses/" + encodeURIComponent(code) + "/students", {
+          method: "POST",
+          body: JSON.stringify({ studentId: sid })
+        });
+        showToast(`Đã đăng ký khóa ${code} cho học viên ${sid}.`);
+        await refreshStudentCoursesModal();
+        if (state.activeTab === "students") await loadStudents();
+        if (state.activeTab === "courses") await loadCourses();
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
+      }
+    });
+    $("#sc-courses-tbody").addEventListener("click", async (e) => {
+      const rmBtn = e.target.closest("[data-unenroll-from-student]");
+      if (!rmBtn) return;
+      const code = rmBtn.dataset.unenrollFromStudent;
+      const sid = state.activeManageStudentId;
+      const errBox = $("#sc-error");
+      errBox.classList.add("hidden");
+      try {
+        await apiJson("/api/courses/" + encodeURIComponent(code) + "/students/" + encodeURIComponent(sid), {
+          method: "DELETE"
+        });
+        showToast(`Đã hủy đăng ký khóa ${code} của học viên ${sid}.`);
+        await refreshStudentCoursesModal();
+        if (state.activeTab === "students") await loadStudents();
+        if (state.activeTab === "courses") await loadCourses();
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
       }
     });
 

@@ -10,9 +10,11 @@ import com.lingo.logging.AuditLogger;
 import com.lingo.logging.FileAuditLogger;
 import com.lingo.model.StudentIdGenerator;
 import com.lingo.repository.CsvFileCourseRepository;
+import com.lingo.repository.CsvFileEnrollmentRepository;
 import com.lingo.repository.CsvFileStudentRepository;
 import com.lingo.repository.MetadataStore;
 import com.lingo.service.CourseService;
+import com.lingo.service.EnrollmentService;
 import com.lingo.service.StudentService;
 import com.lingo.web.LingoWebServer;
 
@@ -44,18 +46,20 @@ public class WebMain {
         MetadataStore metadataStore = new MetadataStore(dataDir.resolve("metadata.properties"));
         CsvFileCourseRepository courseRepo = new CsvFileCourseRepository(dataDir.resolve("courses.csv"), policy);
         CsvFileStudentRepository studentRepo = new CsvFileStudentRepository(dataDir.resolve("students.csv"), policy);
+        CsvFileEnrollmentRepository enrollmentRepo = new CsvFileEnrollmentRepository(dataDir.resolve("enrollments.csv"), policy);
 
         StudentIdGenerator idGenerator = new StudentIdGenerator();
         CourseService courseService = new CourseService(courseRepo, policy, auditLogger);
         StudentService studentService = new StudentService(studentRepo, idGenerator, metadataStore, policy, auditLogger);
+        EnrollmentService enrollmentService = new EnrollmentService(enrollmentRepo, courseService, studentService, auditLogger);
 
         List<TabularFileReader> readers = Arrays.asList(new XlsxFileReader(), new CsvFileReader());
         CourseImporter courseImporter = new CourseImporter(readers, courseService);
         StudentImporter studentImporter = new StudentImporter(readers, studentService);
 
         LingoWebServer server = startWithFallback(
-                requestedPort, courseService, studentService, courseImporter,
-                studentImporter, auditLogger, webDir, sampleDir
+                requestedPort, courseService, studentService, enrollmentService,
+                courseImporter, studentImporter, auditLogger, webDir, sampleDir
         );
 
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
@@ -75,6 +79,7 @@ public class WebMain {
             int port,
             CourseService courseService,
             StudentService studentService,
+            EnrollmentService enrollmentService,
             CourseImporter courseImporter,
             StudentImporter studentImporter,
             AuditLogger auditLogger,
@@ -82,16 +87,16 @@ public class WebMain {
             Path sampleDir) throws IOException {
         try {
             LingoWebServer server = new LingoWebServer(
-                    port, courseService, studentService, courseImporter,
-                    studentImporter, auditLogger, webDir, sampleDir
+                    port, courseService, studentService, enrollmentService,
+                    courseImporter, studentImporter, auditLogger, webDir, sampleDir
             );
             server.start();
             return server;
         } catch (BindException ex) {
             if (port == 8080) {
                 LingoWebServer fallback = new LingoWebServer(
-                        8081, courseService, studentService, courseImporter,
-                        studentImporter, auditLogger, webDir, sampleDir
+                        8081, courseService, studentService, enrollmentService,
+                        courseImporter, studentImporter, auditLogger, webDir, sampleDir
                 );
                 fallback.start();
                 return fallback;

@@ -12,9 +12,11 @@ import com.lingo.model.Student;
 import com.lingo.model.StudentIdGenerator;
 import com.lingo.repository.CsvCodec;
 import com.lingo.repository.CsvFileCourseRepository;
+import com.lingo.repository.CsvFileEnrollmentRepository;
 import com.lingo.repository.CsvFileStudentRepository;
 import com.lingo.repository.MetadataStore;
 import com.lingo.service.CourseService;
+import com.lingo.service.EnrollmentService;
 import com.lingo.service.StudentService;
 import com.lingo.web.JsonCodec;
 import com.lingo.web.LingoWebServer;
@@ -265,6 +267,100 @@ public class WebApiTestSuite {
                         assertEquals("HV9981", firstOnPage.get("studentId"), "First on page 500 is HV9981");
                         assertEquals("HV10000", lastOnPage.get("studentId"), "Last on page 500 is HV10000");
                     }));
+
+            runTest("6. Enrollment API (Create Course >=1 Student, Add/Remove Student, Student Courses, Conflict)",
+                    () -> withServer(tempRoot.resolve("s6"), baseUrl -> {
+                        // Create 2 students
+                        Map<String, Object> st1 = new LinkedHashMap<>();
+                        st1.put("fullName", "Nguyen Van An");
+                        st1.put("birthYear", 2002);
+                        st1.put("phoneNumber", "0912345678");
+                        st1.put("audience", "UNIVERSITY_STUDENT");
+                        HttpResp r1 = request("POST", baseUrl + "/api/students",
+                                JsonCodec.toJson(st1).getBytes(StandardCharsets.UTF_8), "application/json");
+                        assertEquals(201, r1.status, "Create HV0001 -> 201");
+
+                        Map<String, Object> st2 = new LinkedHashMap<>();
+                        st2.put("fullName", "Tran Thi Binh");
+                        st2.put("birthYear", 1998);
+                        st2.put("phoneNumber", "0387654321");
+                        st2.put("audience", "WORKING_ADULT");
+                        HttpResp r2 = request("POST", baseUrl + "/api/students",
+                                JsonCodec.toJson(st2).getBytes(StandardCharsets.UTF_8), "application/json");
+                        assertEquals(201, r2.status, "Create HV0002 -> 201");
+
+                        // Create course with empty initialStudentIds -> 400
+                        Map<String, Object> cEmpty = new LinkedHashMap<>();
+                        cEmpty.put("courseCode", "EN101");
+                        cEmpty.put("courseName", "English A1");
+                        cEmpty.put("language", "ENGLISH");
+                        cEmpty.put("level", 1);
+                        cEmpty.put("totalSessions", 20);
+                        cEmpty.put("minutesPerSession", 90);
+                        cEmpty.put("tuitionFee", 3500000L);
+                        cEmpty.put("maxStudents", 2);
+                        cEmpty.put("studyDays", "T2, T4");
+                        cEmpty.put("startDate", "15/05/2026");
+                        cEmpty.put("startTime", "18:00");
+                        cEmpty.put("initialStudentIds", new ArrayList<>());
+                        HttpResp emptyResp = request("POST", baseUrl + "/api/courses",
+                                JsonCodec.toJson(cEmpty).getBytes(StandardCharsets.UTF_8), "application/json");
+                        assertEquals(400, emptyResp.status, "POST course with empty initialStudentIds -> 400");
+
+                        // Create EN101 with HV0001 -> 201, enrolledCount=1
+                        Map<String, Object> cValid = new LinkedHashMap<>(cEmpty);
+                        cValid.put("initialStudentIds", Arrays.asList("HV0001"));
+                        HttpResp okResp = request("POST", baseUrl + "/api/courses",
+                                JsonCodec.toJson(cValid).getBytes(StandardCharsets.UTF_8), "application/json");
+                        assertEquals(201, okResp.status, "POST course with HV0001 -> 201");
+                        assertEquals(1L, JsonCodec.parseObject(okResp.bodyString()).get("enrolledCount"), "enrolledCount=1");
+
+                        // Add HV0002 to EN101 -> 201, enrolledCount=2
+                        Map<String, Object> enrollBody = new LinkedHashMap<>();
+                        enrollBody.put("studentId", "HV0002");
+                        HttpResp addStu = request("POST", baseUrl + "/api/courses/EN101/students",
+                                JsonCodec.toJson(enrollBody).getBytes(StandardCharsets.UTF_8), "application/json");
+                        assertEquals(201, addStu.status, "POST /api/courses/EN101/students -> 201");
+                        assertEquals(2L, JsonCodec.parseObject(addStu.bodyString()).get("enrolledCount"), "enrolledCount=2");
+
+                        // Duplicate HV0002 -> 409
+                        HttpResp dupStu = request("POST", baseUrl + "/api/courses/EN101/students",
+                                JsonCodec.toJson(enrollBody).getBytes(StandardCharsets.UTF_8), "application/json");
+                        assertEquals(409, dupStu.status, "Duplicate enroll -> 409");
+
+                        // Create non-overlapping JP201 with HV0001 -> 201 (HV0001 takes 2 courses)
+                        Map<String, Object> jp201 = new LinkedHashMap<>(cValid);
+                        jp201.put("courseCode", "JP201");
+                        jp201.put("courseName", "Japanese N4");
+                        jp201.put("language", "JAPANESE");
+                        jp201.put("level", "N4");
+                        jp201.put("studyDays", "T3, T5");
+                        jp201.put("startTime", "18:00");
+                        jp201.put("initialStudentIds", Arrays.asList("HV0001"));
+                        HttpResp jpResp = request("POST", baseUrl + "/api/courses",
+                                JsonCodec.toJson(jp201).getBytes(StandardCharsets.UTF_8), "application/json");
+                        assertEquals(201, jpResp.status, "POST JP201 with HV0001 -> 201");
+
+                        // GET /api/students/HV0001/courses -> 2 courses
+                        HttpResp stuCourses = request("GET", baseUrl + "/api/students/HV0001/courses", null, null);
+                        assertEquals(200, stuCourses.status, "GET student courses -> 200");
+                        assertEquals(2L, JsonCodec.parseObject(stuCourses.bodyString()).get("enrolledCount"), "HV0001 enrolled in 2 courses");
+
+                        // GET /api/students includes enrolledCourses badges
+                        HttpResp stuList = request("GET", baseUrl + "/api/students?q=HV0001", null, null);
+                        assertTrue(stuList.bodyString().contains("EN101") && stuList.bodyString().contains("JP201"),
+                                "Student list includes EN101 & JP201 badges");
+
+                        // GET /api/courses/EN101/students -> 2 students
+                        HttpResp courseStus = request("GET", baseUrl + "/api/courses/EN101/students", null, null);
+                        assertEquals(200, courseStus.status, "GET course students -> 200");
+                        assertEquals(2L, JsonCodec.parseObject(courseStus.bodyString()).get("enrolledCount"), "EN101 has 2 students");
+
+                        // DELETE /api/courses/EN101/students/HV0002 -> 200
+                        HttpResp unenrollResp = request("DELETE", baseUrl + "/api/courses/EN101/students/HV0002", null, null);
+                        assertEquals(200, unenrollResp.status, "Unenroll HV0002 -> 200");
+                        assertEquals(1L, JsonCodec.parseObject(unenrollResp.bodyString()).get("enrolledCount"), "EN101 has 1 student left");
+                    }));
         } finally {
             deleteRecursively(tempRoot);
         }
@@ -285,9 +381,11 @@ public class WebApiTestSuite {
         MetadataStore metadataStore = new MetadataStore(workDir.resolve("data/metadata.properties"));
         CsvFileCourseRepository courseRepo = new CsvFileCourseRepository(workDir.resolve("data/courses.csv"), policy);
         CsvFileStudentRepository studentRepo = new CsvFileStudentRepository(workDir.resolve("data/students.csv"), policy);
+        CsvFileEnrollmentRepository enrollmentRepo = new CsvFileEnrollmentRepository(workDir.resolve("data/enrollments.csv"), policy);
         StudentIdGenerator idGenerator = new StudentIdGenerator();
         CourseService courseService = new CourseService(courseRepo, policy, auditLogger);
         StudentService studentService = new StudentService(studentRepo, idGenerator, metadataStore, policy, auditLogger);
+        EnrollmentService enrollmentService = new EnrollmentService(enrollmentRepo, courseService, studentService, auditLogger);
 
         List<TabularFileReader> readers = Arrays.asList(new XlsxFileReader(), new CsvFileReader());
         CourseImporter courseImporter = new CourseImporter(readers, courseService);
@@ -297,6 +395,7 @@ public class WebApiTestSuite {
                 0,
                 courseService,
                 studentService,
+                enrollmentService,
                 courseImporter,
                 studentImporter,
                 auditLogger,

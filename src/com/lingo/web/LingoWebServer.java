@@ -4,6 +4,7 @@ import com.lingo.importer.CourseImporter;
 import com.lingo.importer.StudentImporter;
 import com.lingo.logging.AuditLogger;
 import com.lingo.service.CourseService;
+import com.lingo.service.EnrollmentService;
 import com.lingo.service.StudentService;
 import com.sun.net.httpserver.HttpServer;
 
@@ -25,6 +26,7 @@ public class LingoWebServer {
             int port,
             CourseService courseService,
             StudentService studentService,
+            EnrollmentService enrollmentService,
             CourseImporter courseImporter,
             StudentImporter studentImporter,
             AuditLogger auditLogger,
@@ -34,7 +36,8 @@ public class LingoWebServer {
         this.executor = Executors.newSingleThreadExecutor();
         this.server.setExecutor(this.executor);
         this.server.createContext("/api", new LingoApiHandler(
-                courseService, studentService, courseImporter, studentImporter, auditLogger, sampleDir
+                courseService, studentService, enrollmentService,
+                courseImporter, studentImporter, auditLogger, sampleDir
         ));
         this.server.createContext("/", new StaticFileHandler(webDir));
     }

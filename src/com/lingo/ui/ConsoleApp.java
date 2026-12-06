@@ -2,6 +2,7 @@ package com.lingo.ui;
 
 import com.lingo.logging.AuditLogger;
 import com.lingo.service.CourseService;
+import com.lingo.service.EnrollmentService;
 import com.lingo.service.StudentService;
 
 import java.util.List;
@@ -12,6 +13,7 @@ import java.util.List;
 public class ConsoleApp {
     private final CourseService courseService;
     private final StudentService studentService;
+    private final EnrollmentService enrollmentService;
     private final AuditLogger auditLogger;
     private final CourseMenu courseMenu;
     private final StudentMenu studentMenu;
@@ -21,6 +23,7 @@ public class ConsoleApp {
     public ConsoleApp(
             CourseService courseService,
             StudentService studentService,
+            EnrollmentService enrollmentService,
             AuditLogger auditLogger,
             CourseMenu courseMenu,
             StudentMenu studentMenu,
@@ -28,6 +31,7 @@ public class ConsoleApp {
             InputHelper input) {
         this.courseService = courseService;
         this.studentService = studentService;
+        this.enrollmentService = enrollmentService;
         this.auditLogger = auditLogger;
         this.courseMenu = courseMenu;
         this.studentMenu = studentMenu;
@@ -83,6 +87,7 @@ public class ConsoleApp {
                 + " / " + courseService.getPolicy().getMaxTotalCourses());
         System.out.println("  So hoc vien dang co      : " + studentService.countActiveStudents());
         System.out.println("  Tong ho so HV da duoc tao: " + studentService.getTotalProfilesCreated());
+        System.out.println("  Tong luot ghi danh lop   : " + enrollmentService.countAllEnrollments());
     }
 
     private void printRecentLogs() {
